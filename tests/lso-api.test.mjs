@@ -97,6 +97,20 @@ describe("contactos de la web", () => {
     assert.ok(e.historial.some((h) => h.que.includes("intruso@example.com")));
   });
 
+  it("otra persona con el mismo teléfono tampoco puede cambiar el test guardado; la misma, sí", async () => {
+    const tel = "600000025";
+    const id = (await enviar({ telefono: tel, email: "titular@example.com", respuestas: test, calculo: { privadas: "50.000" } })).cuerpo.referencia;
+    const ficha = async () => (await llamar(panel, { accion: "abrir", id }, { cookie })).cuerpo.expediente;
+    const otras = { ...test, deuda: "lt5", condena: "si" };
+    await enviar({ telefono: tel, email: "otra@example.com", respuestas: otras, calculo: { privadas: "1.000" } });
+    let e = await ficha();
+    assert.deepEqual([e.respuestas.condena, e.calculadora.total], ["no", 50000]);
+    assert.ok(e.historial.some((h) => h.que.includes("el correo no coincide")));
+    await enviar({ telefono: tel, email: "titular@example.com", respuestas: { ...test, embargos: "no" }, calculo: { privadas: "60.000" } });
+    e = await ficha();
+    assert.deepEqual([e.respuestas.embargos, e.calculadora.total], ["no", 60000]);
+  });
+
   it("exige consentimiento, teléfono válido y respuestas; ignora a los robots", async () => {
     assert.equal((await enviar({ respuestas: test, consentimiento: false })).codigo, 400);
     assert.equal((await enviar({ respuestas: test, telefono: "123" })).codigo, 400);
