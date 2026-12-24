@@ -1,0 +1,52 @@
+---
+layout: lso.njk
+eleventyExcludeFromCollections: true
+pagination:
+  data: lso.situaciones
+  size: 1
+  alias: s
+permalink: "/ley-segunda-oportunidad/{{ s.slug }}.html"
+eleventyComputed:
+  seoTitulo: "{{ s.seoTitulo }}"
+  descripcion: "{{ s.descripcion }}"
+  migas: "{{ s.menu }}"
+---
+<section class="portada-lso corta">
+  <div class="envoltura">
+    <nav class="breadcrumb" aria-label="Ruta"><a href="/ley-segunda-oportunidad">Ley de Segunda Oportunidad</a><span>/</span>{{ s.menu }}</nav>
+    <h1>{{ s.titulo }}</h1>
+    <p class="lede">{{ s.entradilla }}</p>
+    <div class="acciones">
+      <a class="btn btn-primary" href="#test">Comprobar si encajo <span class="arrow">→</span></a>
+      <a class="btn btn-ghost" href="/ley-segunda-oportunidad/calculadora">Calcular cuánto cancelo</a>
+    </div>
+    <div class="sellos">{% for c in s.claves %}<span>{{ c }}</span>{% endfor %}</div>
+  </div>
+</section>
+<section class="seccion">
+  <div class="envoltura">
+    <div class="bloques-problema">
+    {%- for b in s.bloques %}
+      <article><h2>{{ b[0] }}</h2><p>{{ b[1] }}</p></article>
+    {%- endfor %}
+    </div>
+    {%- if s.cruce %}
+    <p class="cruce">{{ s.cruce.texto }} <a href="{{ s.cruce.enlace }}">{{ s.cruce.ancla }}</a>.</p>
+    {%- endif %}
+  </div>
+</section>
+{% if s.urgente %}{% include "partials/lso-urgente.njk" %}{% endif %}
+{% include "partials/lso-test.njk" %}
+<section class="seccion"><div class="envoltura estrecha">
+  <span class="eyebrow">Preguntas frecuentes</span><h2>{{ s.menu }}</h2>
+  {% set preguntas = s.faq %}{% include "partials/lso-faq.njk" %}
+</div></section>
+<section class="seccion clara"><div class="envoltura">
+  <h2>Otras situaciones</h2>
+  <div class="situaciones">
+  {%- for x in lso.situaciones %}{% if x.slug != s.slug %}
+    <a href="/ley-segunda-oportunidad/{{ x.slug }}"><strong>{{ x.gancho }}</strong><span>{{ x.menu }}</span></a>
+  {%- endif %}{% endfor %}
+  </div>
+</div></section>
+<script type="application/ld+json">{{ lso.faqLdDe[s.slug] | dump | safe }}</script>
