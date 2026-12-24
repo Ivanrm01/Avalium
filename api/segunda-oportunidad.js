@@ -127,6 +127,11 @@ export default async function handler(req, res) {
           if (nombre.toLowerCase() !== String(previo.cliente.nombre).toLowerCase()) {
             anotar(previo, "Web", `Ahora indica otro nombre: ${nombre}`, "sistema");
           }
+          // Si el correo no coincide puede ser otra persona: su test y sus importes no
+          // sustituyen a los guardados. Quedan anotados en el historial.
+          const mismoCorreo = !previo.cliente.email ||
+            (email && email.toLowerCase() === previo.cliente.email.toLowerCase());
+          const actualizar = mismoCorreo || !previo.respuestas;
           previo.cliente = Object.assign({}, previo.cliente, {
             email: previo.cliente.email || cliente.email,
             provincia: cliente.provincia || previo.cliente.provincia,
@@ -134,16 +139,18 @@ export default async function handler(req, res) {
             franja: cliente.franja,
             observaciones: [previo.cliente.observaciones, cliente.observaciones].filter(Boolean).join("\n—\n").slice(0, 3000)
           });
-          if (respuestas) {
+          if (respuestas && actualizar) {
             previo.respuestas = respuestas;
             previo.resultado = M.evaluar(respuestas, tarifas());
           }
-          if (calculadora) previo.calculadora = calculadora;
+          if (calculadora && actualizar) previo.calculadora = calculadora;
           if (urgente) previo.urgente = urgente;
-          previo.consentimiento = consentimiento;
+          if (actualizar) previo.consentimiento = consentimiento;
           anotar(previo, "Web", urgente && !respuestas
             ? `Ha vuelto a escribir por la vía urgente: ${urgente.texto}`
-            : `Ha vuelto a hacer el test: ${previo.resultado ? previo.resultado.titulo.toLowerCase() + " · " + previo.resultado.viaTitulo : "sin resultado"}`, "sistema");
+            : `Ha vuelto a hacer el test: ${envio.resultado ? envio.resultado.titulo.toLowerCase() + " · " + envio.resultado.viaTitulo : "sin resultado"}` +
+              (calculadora ? ` · declara ${M.euros(calculadora.total)}` : "") +
+              (actualizar ? "" : ". No se han cambiado los datos guardados porque el correo no coincide"), "sistema");
           expediente = previo;
           repetido = true;
         } else if (previo && M.FASES_CLIENTE.includes(previo.fase)) {
