@@ -97,7 +97,10 @@
   function montarBarraMovil() {
     if (/^\/admin/.test(location.pathname)) return;
     if (document.querySelector('.mobile-cta-bar')) return;
-    var irAFormulario = document.querySelector('[data-lead-form]') ? '#te-llamamos' : '/contacto#te-llamamos';
+    // Una página puede cambiar el segundo botón con data-mcb-href y data-mcb-texto en <body>
+    var irAFormulario = document.body.getAttribute('data-mcb-href') ||
+      (document.querySelector('[data-lead-form]') ? '#te-llamamos' : '/contacto#te-llamamos');
+    var textoFormulario = document.body.getAttribute('data-mcb-texto') || 'Te llamamos';
     var bar = document.createElement('div');
     bar.className = 'mobile-cta-bar';
     bar.setAttribute('role', 'region');
@@ -106,7 +109,7 @@
       '<a class="mcb-call" href="tel:' + TELEFONO + '" aria-label="Llamar ahora al ' + TELEFONO_VISIBLE + '">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
         '<span>Llamar ahora</span></a>' +
-      '<a class="mcb-form" href="' + irAFormulario + '"><span>Te llamamos</span></a>';
+      '<a class="mcb-form" href="' + irAFormulario + '"><span>' + escapar(textoFormulario) + '</span></a>';
     document.body.appendChild(bar);
     document.body.classList.add('has-mcb');
   }
