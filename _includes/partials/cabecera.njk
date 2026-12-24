@@ -15,9 +15,10 @@
       <li><a href="/aplazamiento-fraccionamiento-aeat">Aplazamientos</a></li>
       <li><a href="/ampliacion-capital-garantia-inmobiliaria">Ampliación capital</a></li>
       <li><a href="/hipoteca-unilateral">Hipoteca unilateral</a></li>
+      <li><a href="/ley-segunda-oportunidad"{% if seccion == "lso" %} class="active"{% endif %}>Segunda oportunidad</a></li>
       <li><a href="/casos-de-exito">Casos</a></li>
       <li><a href="/equipo">Equipo</a></li>
-      <li><a href="/blog" class="active">Blog</a></li>
+      <li><a href="/blog"{% if seccion != "lso" %} class="active"{% endif %}>Blog</a></li>
     </ul></nav>
     <a href="/contacto" class="btn btn-primary btn-sm">Contacto <span class="arrow">→</span></a>
     <button class="menu-toggle" aria-label="Menú"><span></span><span></span><span></span></button>

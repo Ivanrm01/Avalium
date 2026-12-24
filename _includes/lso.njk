@@ -1,0 +1,46 @@
+{%- set urlAbs = page.url | absUrl -%}
+{%- set seccion = "lso" -%}
+{%- set tituloFinal = seoTitulo or titulo -%}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ tituloFinal }} | Avalium</title>
+<meta name="description" content="{{ descripcion }}">
+<link rel="canonical" href="{{ urlAbs }}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ urlAbs }}">
+<meta property="og:title" content="{{ tituloFinal }} | Avalium">
+<meta property="og:description" content="{{ descripcion }}">
+<meta property="og:image" content="https://www.avalium.es/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Avalium Consulting Group">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..700,30..100&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/assets/lso/lso.css?v={{ lso.version }}">
+<script type="application/ld+json">{{ { "@context": "https://schema.org", "@type": "Service", "name": tituloFinal, "serviceType": "Exoneración del pasivo insatisfecho", "areaServed": { "@type": "Country", "name": "España" }, "provider": { "@type": "Organization", "name": "Avalium Consulting Group", "url": "https://www.avalium.es/" }, "url": urlAbs } | dump | safe }}</script>
+{% if migas %}<script type="application/ld+json">{{ { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [ { "@type": "ListItem", "position": 1, "name": "Ley de Segunda Oportunidad", "item": "https://www.avalium.es/ley-segunda-oportunidad" }, { "@type": "ListItem", "position": 2, "name": migas, "item": urlAbs } ] } | dump | safe }}</script>{% endif %}
+<script src="/assets/cookies.js"></script>
+</head>
+<body data-mcb-href="#test" data-mcb-texto="Hacer el test">
+{% include "partials/cabecera.njk" %}
+<main class="lso" id="contenido">
+{{ content | safe }}
+</main>
+{% include "partials/pie.njk" %}
+<script src="/assets/menu.js"></script>
+<script src="/assets/lso/motor.js?v={{ lso.version }}"></script>
+<script src="/assets/lso/web.js?v={{ lso.version }}"></script>
+<script src="/assets/conversion.js" defer></script>
+</body>
+</html>

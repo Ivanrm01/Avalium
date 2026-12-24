@@ -1,0 +1,5 @@
+<div class="faq">
+{%- for q in preguntas %}
+  <details><summary>{{ q[0] }}</summary><div class="faq-cuerpo"><p>{{ q[1] }}</p></div></details>
+{%- endfor %}
+</div>
