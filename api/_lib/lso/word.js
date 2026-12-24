@@ -7,10 +7,11 @@
  * tiene que cargar nada de fuera.
  */
 
-import * as d from "docx";
+import libreria from "./docx.cjs";
 import "../../../assets/lso/motor.js";
 import "../../../assets/lso/escritos.js";
 
+const d = libreria.docx;
 const { analizar, enLinea } = globalThis.EscritosLSO;
 
 const FUENTE = "Times New Roman";
