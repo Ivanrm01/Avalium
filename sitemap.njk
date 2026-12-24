@@ -8,6 +8,8 @@ paginas:
   - { url: "/ampliacion-capital-garantia-inmobiliaria", priority: "0.9", changefreq: "monthly" }
   - { url: "/hipoteca-unilateral", priority: "0.9", changefreq: "monthly" }
   - { url: "/calculadora-garantia-aeat", priority: "0.9", changefreq: "monthly" }
+  - { url: "/ley-segunda-oportunidad", priority: "0.9", changefreq: "monthly" }
+  - { url: "/ley-segunda-oportunidad/calculadora", priority: "0.8", changefreq: "monthly" }
   - { url: "/casos-de-exito", priority: "0.8", changefreq: "monthly" }
   - { url: "/contacto", priority: "0.8", changefreq: "monthly" }
   - { url: "/blog", priority: "0.8", changefreq: "weekly" }
@@ -28,6 +30,14 @@ paginas:
   </url>
 {%- endfor %}
 {#- Páginas de categoría: solo las que superan el umbral de indexación -#}
+{%- for s in lso.situaciones %}
+  <url>
+    <loc>https://www.avalium.es/ley-segunda-oportunidad/{{ s.slug }}</loc>
+    <lastmod>{{ page.date | dateISO }}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+{%- endfor %}
 {%- for cat in collections.categoriaPaginas %}
 {%- if cat.indexable and cat.numero == 1 %}
   <url>

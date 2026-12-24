@@ -1341,3 +1341,13 @@ p { font-size: 1rem; line-height: 1.7; color: var(--ink); }
 @media (max-width: 980px) {
   .nav { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Con ocho enlaces el menú no cabía en una línea entre 981 y 1.300 px */
+.nav-links a { white-space: nowrap; }
+@media (min-width: 981px) and (max-width: 1300px) {
+  .nav-inner { gap: 1rem; }
+  .nav-links { gap: clamp(0.65rem, 1.2vw, 1.2rem); }
+  .nav-links a { font-size: clamp(0.74rem, 1.05vw, 0.86rem); }
+  .nav .logo { height: 54px; }
+  .nav .btn-sm { padding: 0.6rem 0.85rem; font-size: 0.8rem; }
+}
