@@ -1,11 +1,11 @@
-// Cierra la sesión del panel: borra la cookie y redirige al login.
+// Cierra la sesión del panel, en el servidor y en el navegador, y vuelve al login.
+import { cerrarSesion, cookiesDeSalida } from './_lib/sesion.js';
+
 export const config = { runtime: 'edge' };
 
-export default function handler() {
-  const headers = new Headers({ 'Location': '/admin/login' });
-  // La segunda es la cookie que usaban las versiones anteriores del panel.
-  ['/', '/admin'].forEach(function (ruta) {
-    headers.append('Set-Cookie', 'avalium_admin=; HttpOnly; Secure; SameSite=Lax; Path=' + ruta + '; Max-Age=0');
-  });
+export default async function handler(request) {
+  try { await cerrarSesion(request); } catch (e) { console.error('Sesión no cerrada en el servidor:', e.message); }
+  const headers = new Headers({ 'Location': '/admin/login', 'Cache-Control': 'no-store' });
+  cookiesDeSalida().forEach(function (c) { headers.append('Set-Cookie', c); });
   return new Response(null, { status: 302, headers: headers });
 }

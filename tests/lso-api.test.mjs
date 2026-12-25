@@ -46,10 +46,10 @@ after(() => redis.parar());
 describe("acceso al panel", () => {
   it("sin sesión, o con una cookie manipulada, no se ve nada", async () => {
     assert.equal((await llamar(panel, { accion: "listar" })).codigo, 401);
-    const [p, f] = cookie.split("=")[1].split(".");
-    const falso = Buffer.from(JSON.stringify({ u: "x", exp: Date.now() + 1e9 })).toString("base64url");
-    assert.equal((await llamar(panel, { accion: "listar" }, { cookie: `avalium_admin=${falso}.${f}` })).codigo, 401);
-    assert.ok(p);
+    // Ni un token inventado, ni la cookie firmada de antes: saltaría los dos pasos
+    for (const falsa of ["__Host-avalium_admin=" + "a".repeat(64), "__Host-avalium_admin=x.y", "avalium_admin=x.y"]) {
+      assert.equal((await llamar(panel, { accion: "listar" }, { cookie: falsa })).codigo, 401);
+    }
   });
   it("una petición lanzada desde otra web se rechaza", async () => {
     assert.equal((await llamar(panel, { accion: "listar" }, { cookie, "sec-fetch-site": "cross-site" })).codigo, 403);

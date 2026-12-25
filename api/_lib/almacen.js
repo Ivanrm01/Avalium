@@ -134,7 +134,9 @@ export async function probarAlmacen() {
  */
 export async function contar(clave, segundos) {
   const k = "limite:" + clave;
-  const n = Number(await comando(["INCR", k]));
-  if (n === 1) await comando(["EXPIRE", k, String(segundos)]);
-  return n;
+  // La caducidad se pone al crearlo: si fallara después, el bloqueo sería para siempre.
+  await comando(["SET", k, "0", "EX", String(segundos), "NX"]);
+  return Number(await comando(["INCR", k]));
 }
+
+export const olvidarContador = (clave) => comando(["DEL", "limite:" + clave]);

@@ -9,7 +9,8 @@
    - "Rechazar todas" en primera capa, mismo tamaño/peso que "Aceptar todas".
    - Granularidad por finalidad en la segunda capa.
    - Retirada del consentimiento tan fácil como su otorgamiento.
-   - Registro probatorio: fecha, versión de la política y decisión.
+   - Registro probatorio (/api/consentimiento): fecha, versión de la política,
+     texto mostrado y decisión.
    - Caducidad del consentimiento a los 12 meses.
    ============================================================ */
 (function () {
@@ -17,7 +18,7 @@
 
   var GA_ID = 'G-NFXW3NMEE7';
   var COOKIE_NAME = 'avalium_cookie_consent';
-  var POLICY_VERSION = '2026-09-04';   // Subir al cambiar la política de cookies
+  var POLICY_VERSION = '2026-12-25';   // Subir al cambiar la política de cookies
   var MAX_AGE_DAYS = 365;              // Recabar de nuevo pasados 12 meses
 
   /* ---------- Utilidades de cookie ---------- */
@@ -37,7 +38,11 @@
 
   function deleteCookie(name) {
     document.cookie = name + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
-    document.cookie = name + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=.' + location.hostname;
+    // Google Analytics las crea en el dominio principal (.avalium.es) aunque se visite www.avalium.es
+    var partes = location.hostname.split('.');
+    for (var i = 0; i < partes.length - 1; i++) {
+      document.cookie = name + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=.' + partes.slice(i).join('.');
+    }
   }
 
   /* ---------- Estado ---------- */
@@ -48,15 +53,40 @@
     return c;
   }
 
+  // Identificador aleatorio que une la decisión de este navegador con su registro
+  function newId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(16)) : [], s = '';
+    for (var i = 0; i < 16; i++) s += ('0' + (b.length ? b[i] : Math.floor(Math.random() * 256)).toString(16)).slice(-2);
+    return s;
+  }
+
   function saveConsent(analytics, social) {
+    var previo = readCookie(COOKIE_NAME);
     var record = {
       v: POLICY_VERSION,
+      id: (previo && previo.id) || newId(),
       ts: Date.now(),
       analytics: !!analytics,
       social: !!social
     };
     writeCookie(COOKIE_NAME, record, MAX_AGE_DAYS);
     return record;
+  }
+
+  /* ---------- Prueba del consentimiento (art. 7.1 RGPD) ---------- */
+  function registerConsent(record, via, texto) {
+    var datos = JSON.stringify({
+      id: record.id, version: record.v, analitica: record.analytics, social: record.social,
+      via: via, texto: texto, pagina: location.pathname
+    });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/consentimiento', new Blob([datos], { type: 'application/json' }))) return;
+    } catch (e) { /* se intenta con fetch */ }
+    try {
+      fetch('/api/consentimiento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: datos, keepalive: true })
+        .catch(function () { /* el registro nunca impide navegar */ });
+    } catch (e) { /* navegador muy antiguo */ }
   }
 
   /* ---------- Google Consent Mode v2 ---------- */
@@ -243,8 +273,10 @@
   function closeBanner() { if (bannerEl) { bannerEl.remove(); bannerEl = null; } }
   function closePanel() { if (panelEl) { panelEl.remove(); panelEl = null; } }
 
-  function decide(analytics, social) {
+  function decide(analytics, social, via, mostrado) {
+    var texto = mostrado ? mostrado.innerText : '';   // antes de cerrar la ventana
     var record = saveConsent(analytics, social);
+    registerConsent(record, via, texto);
     apply(record);
     closeBanner();
     closePanel();
@@ -255,12 +287,13 @@
     panelEl = buildPanel(getConsent());
     panelEl.addEventListener('click', function (e) {
       var action = e.target.getAttribute && e.target.getAttribute('data-av');
-      if (action === 'accept') decide(true, true);
-      if (action === 'reject') decide(false, false);
+      if (action === 'accept') decide(true, true, 'panel-aceptar', panelEl);
+      if (action === 'reject') decide(false, false, 'panel-rechazar', panelEl);
       if (action === 'save') {
         decide(
           document.getElementById('av-c-analytics').checked,
-          document.getElementById('av-c-social').checked
+          document.getElementById('av-c-social').checked,
+          'panel-guardar', panelEl
         );
       }
       if (e.target === panelEl && getConsent()) closePanel();
@@ -271,8 +304,8 @@
     bannerEl = buildBanner();
     bannerEl.addEventListener('click', function (e) {
       var action = e.target.getAttribute && e.target.getAttribute('data-av');
-      if (action === 'accept') decide(true, true);
-      if (action === 'reject') decide(false, false);
+      if (action === 'accept') decide(true, true, 'aviso-aceptar', bannerEl);
+      if (action === 'reject') decide(false, false, 'aviso-rechazar', bannerEl);
       if (action === 'config') openPanel();
     });
   }
@@ -286,7 +319,7 @@
       if (t) { e.preventDefault(); openPanel(); }
       if (e.target.hasAttribute && e.target.hasAttribute('data-cookie-accept-social')) {
         var cur = getConsent() || { analytics: false };
-        decide(cur.analytics, true);
+        decide(cur.analytics, true, 'contenido-social', e.target.closest('.embed-block'));
       }
     });
 

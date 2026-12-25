@@ -46,6 +46,7 @@ export function crearRedis() {
   const C = {
     PING: () => "PONG",
     GET: ([k]) => { const e = de(k, "s"); return e ? e.valor : null; },
+    GETEX: ([k, ex, seg]) => { const e = de(k, "s"); if (!e) return null; if (String(ex).toUpperCase() === "EX") e.caduca = ahora() + Number(seg) * 1000; return e.valor; },
     SET: ([k, v, ...op]) => {
       const o = op.map((x) => String(x).toUpperCase());
       const existe = !!vivo(k);
@@ -112,6 +113,7 @@ export function crearRedis() {
       const mn = cota(min), mx = cota(max);
       return [...e.valor.values()].filter((s) => dentro(s, mn, mx)).length;
     },
+    ZREMRANGEBYRANK: ([k, a, b]) => { const e = de(k, "z"); if (!e) return 0; const l = rango(ordenada(e.valor).map(([m]) => m), a, b); l.forEach((m) => e.valor.delete(m)); return l.length; },
     ZREMRANGEBYSCORE: ([k, min, max]) => {
       const e = de(k, "z");
       if (!e) return 0;

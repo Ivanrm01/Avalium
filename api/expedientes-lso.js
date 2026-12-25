@@ -52,7 +52,7 @@ export default async function handler(req, res) {
     }
     const accion = limpio(d.accion, 30);
 
-    const control = exigirSesion(req);
+    const control = await exigirSesion(req);
     if (control.error) return res.status(control.estado).json({ error: control.error });
     const quien = control.sesion.nombre;
 

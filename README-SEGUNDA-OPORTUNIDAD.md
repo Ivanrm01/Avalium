@@ -20,13 +20,24 @@ Captación y gestión de expedientes de exoneración de deudas, dentro de la web
 | `DESPACHO_LETRADO`, `DESPACHO_COLEGIADO`, `DESPACHO_COLEGIO`, `DESPACHO_PROCURADOR` | Recomendadas | Quién firma los escritos. Se pueden cambiar en cada expediente |
 | `DESPACHO_FESTIVOS` | Muy recomendada | Festivos autonómicos y locales para los plazos: `03-19,10-09,2027-03-29` |
 | `ADMIN_USUARIOS` | Opcional | Más usuarios del panel, uno por línea: `usuario\|contraseña\|Nombre`. Así el historial dice quién hizo cada cosa |
+| `CONSENT_SALT` | Opcional | Clave para las huellas del registro de cookies. Si falta se usa `ADMIN_SECRET`. No la cambies después |
 | `ADMIN_NOMBRE` | Opcional | Nombre visible del usuario principal |
 | `DESPACHO_WHATSAPP` | Opcional | Añade el botón de WhatsApp a los correos |
 | `LSO_RESPONSABLES` | Opcional | Reparte los contactos por turnos: `Nombre Uno, Nombre Dos` |
 | `LSO_TARIFAS` | Opcional | Previsión interna de honorarios: `sin_masa:…,liquidacion:…,plan_pagos:…,microempresa:…,complejidad:…` |
 | `LSO_RECORDATORIOS` | Opcional | `si` para recordar por correo a los clientes los documentos que faltan |
 
-La primera vez que se publique habrá que volver a entrar en el panel, porque cambia la cookie de sesión.
+Cada vez que cambie el sistema de acceso habrá que volver a entrar en el panel.
+
+### Seguridad del panel (`/admin` → *Seguridad*)
+
+- **Dos pasos:** cada persona los activa en su cuenta con Google Authenticator, Microsoft Authenticator o similar. Al activarlos salen 8 códigos de recuperación de un solo uso.
+- **Sesiones:** se cierran a los 30 minutos sin actividad y a las 12 horas como máximo. Cambiar una contraseña o `ADMIN_SECRET` en Vercel cierra las sesiones correspondientes.
+- **Límite de intentos:** 8 por conexión cada 15 minutos y 20 por cuenta cada hora.
+- **Accesos:** se guardan 12 meses. **Consentimientos de cookies:** 4 años; se descargan en CSV.
+- **Altas, bajas y contraseñas:** en Vercel, con `ADMIN_USUARIOS`. Usa contraseñas largas y distintas. Si cambias el nombre de usuario de alguien, tendrá que activar de nuevo los dos pasos.
+- **Si alguien pierde el móvil y los códigos:** otra persona entra en *Seguridad* → *Personas con acceso* → *Quitar dos pasos*. Si no hay nadie más, borra la clave `seg:cuenta:USUARIO` en el explorador de datos de Upstash.
+- El editor del blog pide además entrar con GitHub: activa también allí la verificación en dos pasos.
 
 ## 2. Dónde está cada cosa
 
@@ -42,6 +53,9 @@ admin/segunda-oportunidad.html     página del panel
 api/segunda-oportunidad.js         recibe los contactos
 api/expedientes-lso.js             API del panel (exige sesión)
 api/lso-avisos.js                  resumen diario (Vercel Cron, de lunes a viernes)
+admin/seguridad.html               dos pasos, sesiones, accesos y consentimientos
+api/seguridad.js                   API de esa página
+api/consentimiento.js              registro de consentimientos de cookies
 api/_lib/                          sesión, base de datos, usuarios y correos
 tests/                             pruebas: npm test
 ```

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Seguridad · Avalium</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --tinta: #A84A1F; --tinta-oscura: #0A1F33; --tinta-media: #5b6470;
+    --piedra-clara: #F1E9DA; --papel: #FAF6EE; --verde: #1c6b4b; --ambar: #8a5a12; --rojo: #a12a2a;
+    --linea: rgba(10,31,51,.14); --texto: "DM Sans", system-ui, sans-serif; --serif: "Fraunces", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta-oscura); font-family: var(--texto); font-size: 15px; line-height: 1.55; }
+  a { color: var(--tinta); }
+  .barra { display: flex; justify-content: space-between; padding: .8rem 1.25rem; background: var(--tinta-oscura); color: #F5EFE3; }
+  .barra a { color: inherit; text-decoration: none; }
+  .en-marco .barra { display: none; }
+  .envoltura { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+  .cabeza { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+  h1, h2 { font-family: var(--serif); font-weight: 500; margin: 0; line-height: 1.25; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.125rem; }
+  p { margin: 0 0 .85rem; }
+  .tenue { color: var(--tinta-media); font-size: .875rem; }
+  .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .ancha { grid-column: 1 / -1; }
+  .caja { background: #fff; border: 1px solid var(--linea); padding: 1.25rem; min-width: 0; }
+  .caja-cabeza { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+  .caja > :last-child { margin-bottom: 0; }
+  label { display: block; font-size: .8125rem; font-weight: 600; color: var(--tinta-media); margin-bottom: .3rem; }
+  input { width: 100%; font: 16px var(--texto); color: inherit; background: var(--papel); border: 1px solid rgba(10,31,51,.25); padding: .55rem .65rem; border-radius: 2px; min-height: 42px; }
+  input:focus { outline: 2px solid var(--tinta); outline-offset: -1px; background: #fff; }
+  .cod { letter-spacing: .3em; font-weight: 600; text-align: center; }
+  .fila { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin-bottom: .85rem; }
+  .campo { flex: 0 1 250px; min-width: 0; }
+  button, .boton { display: inline-flex; align-items: center; justify-content: center; font: 600 .875rem var(--texto); cursor: pointer; padding: .6rem 1rem;
+    border: 1px solid var(--tinta); background: #fff; color: var(--tinta); border-radius: 2px; min-height: 42px; text-decoration: none; }
+  button:hover, .boton:hover { background: var(--piedra-clara); }
+  button.principal { background: var(--tinta); color: #fff; }
+  button.principal:hover { background: var(--tinta-oscura); border-color: var(--tinta-oscura); }
+  button.peligro { color: var(--rojo); border-color: var(--rojo); }
+  button.peligro:hover { background: var(--rojo); color: #fff; }
+  button.mini { min-height: 34px; padding: .3rem .6rem; font-size: .8125rem; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--tinta-oscura); outline-offset: 2px; }
+  .marca { font-size: .75rem; font-weight: 600; padding: .15rem .5rem; border: 1px solid currentColor; white-space: nowrap; }
+  .m-verde { color: var(--verde); } .m-rojo { color: var(--rojo); } .m-gris { color: var(--tinta-media); }
+  .aviso { background: #f0f7f3; border: 1px solid rgba(28,107,75,.35); padding: .7rem .9rem; margin-bottom: .85rem; font-size: .875rem; }
+  .error { background: #fbf1f1; border: 1px solid rgba(161,42,42,.4); color: var(--rojo); padding: .6rem .8rem; margin: 0 0 .85rem; font-size: .875rem; }
+  .qr { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1rem; }
+  .qr img { width: 190px; height: 190px; border: 1px solid var(--linea); flex: 0 0 auto; background: #fff; }
+  .clave { font-weight: 600; letter-spacing: .05em; background: var(--piedra-clara); padding: .5rem .7rem; overflow-wrap: anywhere; margin-bottom: .6rem; }
+  .codigos { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-bottom: 1rem; }
+  .codigos span { background: var(--piedra-clara); padding: .5rem; text-align: center; font: 600 .9375rem ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  th { text-align: left; font-size: .75rem; color: var(--tinta-media); padding: .5rem; border-bottom: 1px solid rgba(10,31,51,.25); }
+  td { padding: .55rem .5rem; border-bottom: 1px solid rgba(10,31,51,.1); overflow-wrap: anywhere; }
+  tr:last-child td { border-bottom: 0; }
+  .nowrap { white-space: nowrap; }
+  @media (max-width: 720px) {
+    .envoltura { padding: 1rem .9rem 3rem; }
+    .rejilla { grid-template-columns: minmax(0, 1fr); }
+    .qr { flex-direction: column; align-items: flex-start; }
+    .codigos { grid-template-columns: repeat(2, 1fr); }
+    .campo { flex: 1 1 100%; }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; }
+    tr { border-bottom: 1px solid var(--linea); padding: .6rem 0; }
+    tr:last-child { border-bottom: 0; }
+    td { border: 0; padding: .12rem 0; }
+    td:empty { display: none; }
+    td[data-t]::before { content: attr(data-t) ": "; color: var(--tinta-media); font-size: .8125rem; }
+  }
+</style>
+</head>
+<body>
+<div class="barra"><a href="/admin">← Avalium</a><a href="/api/admin-logout">Salir</a></div>
+<div class="envoltura">
+  <div class="cabeza"><h1>Seguridad del panel</h1><button id="actualizar" type="button">Actualizar</button></div>
+  <div id="error" role="alert"></div>
+  <div id="vista"><p class="tenue">Cargando…</p></div>
+</div>
+
+<script src="/admin/sesion.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (window.self !== window.top) document.documentElement.classList.add('en-marco');
+  var $ = function (id) { return document.getElementById(id); };
+  var vista = $('vista');
+  var datos = null, fase = 'estado', qr = null, codigos = null;
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fecha(v) {
+    var d = new Date(v);
+    return !v || isNaN(d) ? '—' : d.toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function dispositivo(ua) {
+    ua = ua || '';
+    var so = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows'
+      : /Macintosh|Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+    var nav = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\/|FxiOS/.test(ua) ? 'Firefox'
+      : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+    return nav && so ? nav + ' en ' + so : nav || so || (ua ? 'Otro' : '—');
+  }
+
+  function api(cuerpo) {
+    return fetch('/api/seguridad', {
+      method: cuerpo ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: cuerpo ? { 'Content-Type': 'application/json' } : {},
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 401) window.top.location.href = '/admin/login?sesion=caducada';
+        if (!r.ok) throw new Error(d.error || 'No se ha podido completar la operación.');
+        return d;
+      });
+    }, function () { throw new Error('No hay conexión con el servidor. Inténtalo de nuevo.'); });
+  }
+  function error(texto) { $('error').innerHTML = texto ? '<div class="error">' + esc(texto) + '</div>' : ''; }
+  // El panel muestra un aviso mientras los dos pasos no estén activados
+  function avisarPanel(activo) {
+    if (window.parent !== window) window.parent.postMessage({ avaliumDosPasos: activo }, location.origin);
+  }
+
+  /* ---------- verificación en dos pasos ---------- */
+
+  function campo(id, texto, atributos) {
+    return '<div class="campo"><label for="' + id + '">' + texto + '</label><input id="' + id + '" ' + atributos + '></div>';
+  }
+  var CLAVE = 'type="password" autocomplete="current-password" required';
+  var CANCELAR = '<button type="button" data-a="cancelar">Cancelar</button>';
+  var FALLO = '<div id="err2fa" role="alert"></div>';
+
+  function dosPasos() {
+    var d = datos.dosPasos;
+    if (fase === 'codigos') {
+      return '<div class="aviso">Verificación en dos pasos activada. A partir de ahora te pediremos el código al entrar. Tus sesiones abiertas en otros dispositivos se han cerrado.</div>' +
+        '<p><strong>Guarda ahora estos códigos de recuperación.</strong> Cada uno sirve una sola vez para entrar si pierdes o cambias de móvil. No se volverán a mostrar.</p>' +
+        '<div class="codigos">' + codigos.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
+        '<div class="fila"><button type="button" data-a="descargar">Descargar como .txt</button><button type="button" data-a="copiar">Copiar</button>' +
+        '<button type="button" class="principal" data-a="guardados">Ya los he guardado</button></div>';
+    }
+    if (fase === 'qr') {
+      return '<p><strong>1.</strong> Abre la app de autenticación en tu móvil, pulsa «Añadir» y escanea este código.</p>' +
+        '<div class="qr"><img alt="Código QR para añadir el panel a tu app de autenticación" src="data:image/svg+xml;base64,' + btoa(qr.qr) + '"><div>' +
+        '<p class="tenue">¿No puedes escanearlo? Añade la cuenta a mano con esta clave:</p><div class="clave">' + esc(qr.secreto) + '</div>' +
+        '<p class="tenue">Si estás en el móvil: <a href="' + esc(qr.uri) + '">abrir en la app</a></p></div></div>' +
+        '<p><strong>2.</strong> Escribe el código de 6 cifras que aparece en la app.</p>' +
+        '<form class="fila" data-f="confirmar">' + campo('codigo', 'Código', 'class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required') +
+        '<button class="principal">Confirmar y activar</button>' + CANCELAR + '</form>' + FALLO;
+    }
+    if (fase === 'desactivar') {
+      return '<p>Para desactivarla, confirma que eres tú.</p><form class="fila" data-f="desactivar">' + campo('pass', 'Contraseña', CLAVE) +
+        campo('codigo', 'Código de la app o de recuperación', 'autocomplete="one-time-code" maxlength="11" required') +
+        '<button class="peligro">Desactivar</button>' + CANCELAR + '</form>' + FALLO;
+    }
+    if (d.activo) {
+      return '<p>Activada desde el ' + fecha(d.desde) + '. Para entrar hace falta tu contraseña y el código que muestra tu app. Códigos de recuperación sin usar: <strong>' + d.codigosRestantes + '</strong>.' +
+        (d.codigosRestantes < 3 ? ' Son pocos: desactívala y vuelve a activarla para tener códigos nuevos.' : '') + '</p>' +
+        '<button type="button" data-a="desactivar">Desactivar</button>';
+    }
+    return '<p>Para entrar hará falta tu contraseña <strong>y</strong> un código de 6 cifras que cambia cada 30 segundos en tu móvil. Aunque alguien averigüe la contraseña, no podrá entrar.</p>' +
+      '<p class="tenue">Necesitas una app de autenticación gratuita: Google Authenticator, Microsoft Authenticator o similar. Cada persona la activa en su propia cuenta.</p>' +
+      '<form class="fila" data-f="iniciar">' + campo('pass', 'Tu contraseña actual', CLAVE) + '<button class="principal">Activar</button></form>' + FALLO;
+  }
+
+  /* ---------- resto de la página ---------- */
+
+  function marca(clase, texto) { return '<span class="marca m-' + clase + '">' + texto + '</span>'; }
+
+  function equipo() {
+    return '<table><thead><tr><th>Persona</th><th>Dos pasos</th><th>Última entrada</th><th></th></tr></thead><tbody>' +
+      datos.equipo.map(function (u) {
+        return '<tr><td><strong>' + esc(u.nombre) + '</strong>' + (u.yo ? ' <span class="tenue">(tú)</span>' : '') +
+          (u.nombre !== u.usuario ? '<br><span class="tenue">' + esc(u.usuario) + '</span>' : '') + '</td>' +
+          '<td data-t="Dos pasos">' + (u.dosPasos ? marca('verde', 'Activados') : marca('rojo', 'Sin activar')) + '</td>' +
+          '<td data-t="Última entrada">' + fecha(u.ultimoAcceso) + '</td><td>' +
+          (u.dosPasos && !u.yo ? '<button type="button" class="mini" data-a="quitar" data-u="' + esc(u.usuario) + '" data-n="' + esc(u.nombre) + '">Quitar dos pasos</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  var TIPOS = { entrada: ['verde', 'Correcto'], fallo: ['rojo', 'Fallido'], bloqueo: ['rojo', 'Bloqueado'], evento: ['gris', 'Cambio'] };
+  function accesos() {
+    if (!datos.accesos.length) return '<p class="tenue">Todavía no hay accesos registrados.</p>';
+    return '<table><thead><tr><th>Fecha</th><th>Resultado</th><th>Detalle</th><th>Cuenta</th><th>IP</th><th>Dispositivo</th></tr></thead><tbody>' +
+      datos.accesos.map(function (a) {
+        var t = TIPOS[a.tipo] || TIPOS.evento;
+        return '<tr><td class="nowrap">' + fecha(a.fecha) + '</td><td>' + marca(t[0], t[1]) + '</td><td>' + esc(a.motivo) + '</td>' +
+          '<td data-t="Cuenta">' + esc(a.nombre || a.usuario || '—') + (!a.nombre && a.usuario ? ' <span class="tenue">(usuario escrito)</span>' : '') + '</td>' +
+          '<td data-t="IP">' + esc(a.ip) + (a.ip === datos.tuIP ? ' <span class="tenue">(tú)</span>' : '') + '</td>' +
+          '<td data-t="Dispositivo">' + esc(dispositivo(a.navegador)) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function pintar() {
+    var activa = datos.dosPasos.activo || fase === 'codigos', c = datos.consentimientos;
+    vista.innerHTML = '<div class="rejilla">' +
+      '<section class="caja ancha"><div class="caja-cabeza"><h2>Verificación en dos pasos</h2>' + (activa ? marca('verde', 'Activada') : marca('rojo', 'Desactivada')) + '</div>' + dosPasos() + '</section>' +
+      '<section class="caja"><div class="caja-cabeza"><h2>Sesiones</h2></div>' +
+      '<p>Tienes <strong>' + datos.sesiones + '</strong> ' + (datos.sesiones === 1 ? 'sesión abierta' : 'sesiones abiertas') + ', contando esta.</p>' +
+      '<p class="tenue">Se cierran solas tras 30 minutos sin actividad y, como máximo, a las 12 horas. Si has entrado desde un ordenador que no es tuyo o sospechas algo raro, ciérralas todas.</p>' +
+      '<button type="button" data-a="cerrar-todas">Cerrar sesión en todos los dispositivos</button></section>' +
+      '<section class="caja"><div class="caja-cabeza"><h2>Registro de consentimientos de cookies</h2></div>' +
+      '<p><strong>' + c.total.toLocaleString('es-ES') + '</strong> ' + (c.total === 1 ? 'decisión registrada' : 'decisiones registradas') + (c.ultimo ? '. La última, el ' + fecha(c.ultimo) : '') + '.</p>' +
+      '<p class="tenue">Es la prueba que exige el RGPD: cada vez que un visitante acepta, rechaza o elige cookies se anota la fecha, lo que decidió y el texto que se le mostró. No se guarda su IP, solo una huella irreversible.</p>' +
+      '<a class="boton" href="/api/consentimiento?formato=csv" download>Descargar registro (CSV para Excel)</a></section>' +
+      '<section class="caja ancha"><div class="caja-cabeza"><h2>Personas con acceso</h2></div>' + equipo() + '</section>' +
+      '<section class="caja ancha"><div class="caja-cabeza"><h2>Últimos accesos</h2></div>' +
+      '<p class="tenue">Entradas al panel de todo el equipo, correctas y fallidas, y cambios de seguridad. Si ves muchos fallos que no son vuestros, cambiad las contraseñas.</p>' + accesos() + '</section></div>';
+    var primero = fase !== 'estado' && vista.querySelector('form input');
+    if (primero) primero.focus();
+  }
+
+  function cargar() {
+    error('');
+    $('actualizar').disabled = true;
+    return api().then(function (d) {
+      datos = d; avisarPanel(d.dosPasos.activo); pintar();
+    }).catch(function (e) { error(e.message); if (!datos) vista.innerHTML = ''; })
+      .then(function () { $('actualizar').disabled = false; });
+  }
+  function volver() { fase = 'estado'; qr = null; codigos = null; return cargar(); }
+
+  function textoCodigos() {
+    var yo = datos.equipo.filter(function (u) { return u.yo; })[0];
+    return 'Códigos de recuperación · Panel de Avalium\r\nUsuario: ' + yo.usuario + '\r\nGenerados el ' + fecha(new Date()) +
+      '\r\nCada código sirve una sola vez.\r\n\r\n' + codigos.join('\r\n') + '\r\n';
+  }
+
+  var ACCIONES = {
+    cancelar: volver,
+    desactivar: function () { fase = 'desactivar'; pintar(); },
+    guardados: volver,
+    descargar: function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([textoCodigos()], { type: 'text/plain' }));
+      a.download = 'codigos-recuperacion-panel-avalium.txt';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    },
+    copiar: function (b) {
+      navigator.clipboard.writeText(textoCodigos()).then(function () { b.textContent = 'Copiados'; },
+        function () { error('No se han podido copiar. Usa «Descargar como .txt».'); });
+    },
+    'cerrar-todas': function () {
+      if (!confirm('Se cerrará tu sesión en todos los ordenadores y móviles, incluido este. ¿Continuar?')) return;
+      api({ accion: 'cerrar-todas' }).then(function () { window.top.location.href = '/admin/login?sesion=todas'; }).catch(function (e) { error(e.message); });
+    },
+    quitar: function (b) {
+      if (!confirm('¿Quitar la verificación en dos pasos a ' + b.dataset.n + '? Podrá entrar solo con su contraseña hasta que la active de nuevo. Hazlo solo si ha perdido el móvil y te lo ha pedido.')) return;
+      api({ accion: '2fa-quitar', usuario: b.dataset.u }).then(cargar).catch(function (e) { error(e.message); });
+    }
+  };
+  vista.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]');
+    if (b) ACCIONES[b.dataset.a](b);
+  });
+
+  var FORMULARIOS = {
+    iniciar: function () {
+      return api({ accion: '2fa-iniciar', pass: $('pass').value }).then(function (d) { qr = d; fase = 'qr'; pintar(); });
+    },
+    confirmar: function () {
+      return api({ accion: '2fa-confirmar', codigo: $('codigo').value }).then(function (d) {
+        codigos = d.codigos; qr = null; fase = 'codigos'; avisarPanel(true); pintar();
+      });
+    },
+    desactivar: function () {
+      return api({ accion: '2fa-desactivar', pass: $('pass').value, codigo: $('codigo').value }).then(volver);
+    }
+  };
+  vista.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, b = f.querySelector('button');
+    b.disabled = true;
+    $('err2fa').innerHTML = '';
+    FORMULARIOS[f.dataset.f]().catch(function (x) {
+      b.disabled = false;
+      $('err2fa').innerHTML = '<div class="error">' + esc(x.message) + '</div>';
+      var ultimo = f.querySelectorAll('input'); ultimo = ultimo[ultimo.length - 1];
+      ultimo.value = ''; ultimo.focus();
+    });
+  });
+
+  // Los códigos de recuperación solo se ven una vez: no se borran por descuido.
+  window.addEventListener('beforeunload', function (e) { if (fase === 'codigos') { e.preventDefault(); e.returnValue = ''; } });
+  $('actualizar').addEventListener('click', function () { if (fase === 'codigos') return; volver(); });
+  cargar();
+})();
+</script>
+</body>
+</html>

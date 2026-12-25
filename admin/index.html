@@ -40,6 +40,8 @@ body{font-family:var(--font-body);background:var(--cream);display:flex;overflow:
 .navitem.on{background:var(--navy-soft);color:var(--cream)}
 .navitem.on::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:20px;border-radius:3px;background:var(--terracotta)}
 .navitem svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;flex:0 0 auto}
+.navitem .punto{display:none;margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--terracotta);flex:0 0 auto}
+.falta-2p .navitem .punto{display:block}
 .navitem:focus-visible{outline:2px solid var(--terracotta);outline-offset:2px}
 
 .sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:.15rem;padding-top:1rem;border-top:1px solid var(--line)}
@@ -48,7 +50,13 @@ body{font-family:var(--font-body);background:var(--cream);display:flex;overflow:
 .sidelink svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;flex:0 0 auto}
 
 /* Main */
-main{flex:1;position:relative;background:var(--cream)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--cream)}
+.marcos{flex:1;position:relative;min-height:0}
+.aviso-2p{display:none;align-items:center;justify-content:space-between;gap:.75rem 1rem;padding:.65rem 1.1rem;background:var(--cream-deep);color:var(--navy);font-size:.86rem;line-height:1.4;border-bottom:1px solid rgba(10,31,51,.15)}
+.falta-2p .aviso-2p{display:flex}
+.falta-2p.en-seguridad .aviso-2p{display:none}
+.aviso-2p button{flex:0 0 auto;font:600 .84rem var(--font-body);color:#fff;background:#A84A1F;padding:.55rem .9rem;border-radius:8px;cursor:pointer}
+.aviso-2p button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .frame{position:absolute;inset:0;width:100%;height:100%;border:none;background:var(--cream)}
 .frame.hidden{display:none}
 .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--navy);font-family:var(--font-display);font-size:1rem;background:var(--cream)}
@@ -85,6 +93,8 @@ main{flex:1;position:relative;background:var(--cream)}
   .navitem .lbl-short,.sidelink .lbl-short{display:block}
   .navitem,.sidelink{min-width:0}
   .navitem.on::before{display:none}
+  .navitem .punto{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;margin:0}
+  .aviso-2p{font-size:.8rem;padding:.55rem .8rem}
   .navitem svg{width:20px;height:20px}
   .sidelink svg{width:18px;height:18px}
 }
@@ -110,6 +120,10 @@ main{flex:1;position:relative;background:var(--cream)}
         <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M4 7h16"/><path d="M4 7l-2.5 6a3.5 3.5 0 0 0 5 0z"/><path d="M20 7l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg>
         <span class="lbl-full">Segunda oportunidad</span><span class="lbl-short">2.ª oport.</span>
       </button>
+      <button id="tab-seg" class="navitem" role="tab" aria-selected="false" aria-controls="f-seg">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>Seguridad</span><i class="punto" title="Verificación en dos pasos sin activar"></i>
+      </button>
     </nav>
 
     <div class="sidefoot">
@@ -129,12 +143,17 @@ main{flex:1;position:relative;background:var(--cream)}
   </aside>
 
   <main>
+    <div class="aviso-2p" id="aviso2p"><span><strong>Protege tu cuenta:</strong> activa la verificación en dos pasos con tu móvil.</span><button type="button" id="ir2p">Activar</button></div>
+    <div class="marcos">
     <div class="loading" id="loading">Cargando…</div>
     <iframe id="f-blog" class="frame" title="Gestión del blog" data-src="/admin/cms.html"></iframe>
     <iframe id="f-calc" class="frame hidden" title="Calculadora de garantías" data-src="/admin/calculadora.html"></iframe>
     <iframe id="f-lso" class="frame hidden" title="Expedientes de segunda oportunidad" data-src="/admin/segunda-oportunidad"></iframe>
+    <iframe id="f-seg" class="frame hidden" title="Seguridad del panel" data-src="/admin/seguridad"></iframe>
+    </div>
   </main>
 
+<script src="/admin/sesion.js"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -142,13 +161,15 @@ main{flex:1;position:relative;background:var(--cream)}
   var SECCIONES = {
     blog: { tab:$('tab-blog'), marco:$('f-blog'), url:'/admin/cms.html' },
     calc: { tab:$('tab-calc'), marco:$('f-calc'), url:'/admin/calculadora.html' },
-    lso:  { tab:$('tab-lso'),  marco:$('f-lso'),  url:'/admin/segunda-oportunidad' }
+    lso:  { tab:$('tab-lso'),  marco:$('f-lso'),  url:'/admin/segunda-oportunidad' },
+    seguridad: { tab:$('tab-seg'), marco:$('f-seg'), url:'/admin/seguridad' }
   };
   var current='';
 
   function show(which){
     if(!SECCIONES[which]) which='blog';
     current=which;
+    document.body.classList.toggle('en-seguridad', which==='seguridad');
     Object.keys(SECCIONES).forEach(function(k){
       var s=SECCIONES[k], activa = k===which;
       s.tab.classList.toggle('on', activa); s.tab.setAttribute('aria-selected', activa);
@@ -168,6 +189,16 @@ main{flex:1;position:relative;background:var(--cream)}
     s.tab.addEventListener('click', function(){ show(k); });
   });
   show(location.hash.slice(1) || 'blog');
+
+  // Recordatorio mientras no se activen los dos pasos
+  function falta2p(falta){ document.body.classList.toggle('falta-2p', falta); }
+  $('ir2p').addEventListener('click', function(){ show('seguridad'); });
+  window.addEventListener('message', function(e){
+    if(e.origin===location.origin && e.data && typeof e.data.avaliumDosPasos==='boolean') falta2p(!e.data.avaliumDosPasos);
+  });
+  fetch('/api/seguridad?latido=1',{credentials:'same-origin',cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ if(d && d.disponible) falta2p(!d.dosPasos); }).catch(function(){});
 })();
 </script>
 </body>
