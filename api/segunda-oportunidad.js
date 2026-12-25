@@ -58,7 +58,10 @@ export default async function handler(req, res) {
     if (!telefonoValido(telefono)) {
       return res.status(400).json({ error: "Revisa el teléfono: nueve cifras, o con prefijo internacional." });
     }
-    if (email && !emailValido(email)) {
+    if (!email) {
+      return res.status(400).json({ error: "Necesitamos tu correo electrónico." });
+    }
+    if (!emailValido(email)) {
       return res.status(400).json({ error: "El correo electrónico no es válido." });
     }
     const urgente = d.urgente && URGENCIAS[d.urgente.tipo]

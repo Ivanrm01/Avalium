@@ -59,13 +59,13 @@ export default async function handler(req, res) {
   const origen = campo(d.origen, 200);
   const acepta = d.acepta === true || d.acepta === 'true' || d.acepta === '1' || d.acepta === 'on';
 
-  // Validación: el formulario corto pide nombre, teléfono, importe y urgencia.
-  // El email es opcional (si llega, tiene que ser válido).
+  // Validación: el formulario corto pide nombre, teléfono, email, importe y urgencia.
   if (!nombre) return responder(400, { error: 'Indica tu nombre.' }, 'Falta un dato', 'Indica tu nombre y vuelve a enviar el formulario.');
-  if (!telefonoValido(telefono) && !emailValido(email)) {
+  if (!telefonoValido(telefono)) {
     return responder(400, { error: 'Indica un teléfono válido para poder llamarte.' }, 'Falta un dato', 'Indica un teléfono válido para poder llamarte.');
   }
-  if (email && !emailValido(email)) return responder(400, { error: 'Revisa el correo electrónico.' }, 'Revisa el correo', 'El correo electrónico no es válido.');
+  if (!email) return responder(400, { error: 'Indica tu correo electrónico.' }, 'Falta un dato', 'Indica tu correo electrónico y vuelve a enviar el formulario.');
+  if (!emailValido(email)) return responder(400, { error: 'Revisa el correo electrónico.' }, 'Revisa el correo', 'El correo electrónico no es válido.');
   if (!acepta) return responder(400, { error: 'Debes aceptar la política de privacidad.' }, 'Falta la aceptación', 'Debes aceptar la política de privacidad.');
 
   const urgente = urgencia && urgencia !== 'Sin urgencia inmediata';
@@ -101,11 +101,11 @@ export default async function handler(req, res) {
       </div>`,
   };
 
-  // Confirmación al cliente solo si ha dejado email
+  // Confirmación al cliente
   const cuando = urgente
     ? (hoy ? 'hoy mismo' : 'a primera hora del próximo día laborable')
     : 'en menos de 48 horas laborables';
-  const correoCliente = email ? {
+  const correoCliente = {
     from: remitente('Avalium Consulting Group'),
     to: email,
     replyTo: destinoInterno(),
@@ -121,14 +121,12 @@ export default async function handler(req, res) {
         </div>
         <div style="padding:20px 32px;background:#0A1F33"><p style="color:rgba(250,246,238,.6);font-size:11px;margin:0;line-height:1.6">Avalium Consulting Group, S.L. · Madrid | Castellón · info@avalium.es</p></div>
       </div>`,
-  } : null;
+  };
 
   try {
     await enviar(correoInterno);
-    if (correoCliente) {
-      // Si falla la confirmación al cliente, la solicitud ya nos ha llegado: no devolvemos error
-      try { await enviar(correoCliente); } catch (e) { console.error('Confirmación al cliente no enviada:', e.message); }
-    }
+    // Si falla la confirmación al cliente, la solicitud ya nos ha llegado: no devolvemos error
+    try { await enviar(correoCliente); } catch (e) { console.error('Confirmación al cliente no enviada:', e.message); }
     return responder(200, { ok: true, urgente: !!urgente, hoy },
       'Solicitud recibida',
       `Te llamaremos ${cuando}. Si no puedes esperar, llámanos al <a href="tel:${TELEFONO}">${TELEFONO_VISIBLE}</a>.`);

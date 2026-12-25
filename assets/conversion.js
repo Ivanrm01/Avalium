@@ -150,9 +150,9 @@
     var f = form.elements;
     if (!f.nombre.value.trim()) errores.push(marcarError(f.nombre, 'Indica tu nombre.'));
     if (!telefonoValido(f.telefono.value)) errores.push(marcarError(f.telefono, 'Revisa el teléfono (9 cifras, o con prefijo internacional).'));
+    if (f.email && !emailValido(f.email.value)) errores.push(marcarError(f.email, f.email.value.trim() ? 'Revisa el correo electrónico.' : 'Indica tu correo electrónico.'));
     if (f.importe && !f.importe.value) errores.push(marcarError(f.importe, 'Elige el importe aproximado.'));
     if (f.urgencia && !f.urgencia.value) errores.push(marcarError(f.urgencia, 'Indica la urgencia.'));
-    if (f.email && f.email.value.trim() && !emailValido(f.email.value)) errores.push(marcarError(f.email, 'Revisa el correo electrónico.'));
     if (f.acepta && !f.acepta.checked) errores.push(marcarError(f.acepta, 'Debes aceptar la política de privacidad.'));
     return errores;
   }

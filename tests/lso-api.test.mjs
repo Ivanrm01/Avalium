@@ -27,7 +27,7 @@ async function llamar(fn, body, headers = {}, method = "POST") {
   return r;
 }
 let ip = 0;
-const enviar = (d) => llamar(web, Object.assign({ nombre: "Persona Ficticia", telefono: "600000001", consentimiento: true }, d), { "x-forwarded-for": "10.0.0." + ++ip });
+const enviar = (d) => llamar(web, Object.assign({ nombre: "Persona Ficticia", telefono: "600000001", email: "persona@example.com", consentimiento: true }, d), { "x-forwarded-for": "10.0.0." + ++ip });
 async function entrar(user, password, desde = "10.1.0.1") {
   return login(new Request("https://x/api/admin-login", { method: "POST", headers: { "x-forwarded-for": desde }, body: JSON.stringify({ user, password }) }));
 }
@@ -115,6 +115,9 @@ describe("contactos de la web", () => {
     assert.equal((await enviar({ respuestas: test, consentimiento: false })).codigo, 400);
     assert.equal((await enviar({ respuestas: test, telefono: "123" })).codigo, 400);
     assert.equal((await enviar({})).codigo, 400);
+    assert.equal((await enviar({ respuestas: test, email: "" })).codigo, 400);
+    assert.equal((await enviar({ respuestas: test, email: "no-es-un-correo" })).codigo, 400);
+    assert.equal((await enviar({ urgente: { tipo: "embargo" }, email: "" })).codigo, 400);
     const robot = await enviar({ respuestas: test, empresa: "spam", telefono: "600000030" });
     assert.equal(robot.codigo, 200);
     assert.equal(correos().length, 0);

@@ -145,7 +145,7 @@
       <div>
         <h2 style="margin-bottom: 1.5rem;">Plantéanos tu caso</h2>
         <form class="lead-form" id="te-llamamos" data-lead-form data-lead-source="formulario_contacto" data-form-location="contacto" action="/api/contact" method="post" novalidate>
-          <p class="lead-form-title">Déjanos tu teléfono</p>
+          <p class="lead-form-title">Déjanos tus datos</p>
           <p class="lead-form-sub">Un abogado del equipo te llama para un primer diagnóstico. Gratis y confidencial.</p>
           <div class="lf-grid">
             <div class="lf-field">
@@ -155,6 +155,10 @@
             <div class="lf-field">
               <label for="lf-telefono">Teléfono</label>
               <input id="lf-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" required maxlength="25" placeholder="600 000 000">
+            </div>
+            <div class="lf-field lf-field-full">
+              <label for="lf-email">Correo electrónico</label>
+              <input id="lf-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="160" placeholder="tu@correo.es">
             </div>
             <div class="lf-field">
               <label for="lf-importe">Importe aproximado</label>
@@ -179,13 +183,9 @@
             </div>
           </div>
           <details class="lf-more">
-            <summary>Añadir email o más detalles (opcional)</summary>
+            <summary>Añadir más detalles (opcional)</summary>
             <div class="lf-grid">
-              <div class="lf-field">
-                <label for="lf-email">Correo electrónico</label>
-                <input id="lf-email" name="email" type="email" autocomplete="email" maxlength="160">
-              </div>
-              <div class="lf-field">
+              <div class="lf-field lf-field-full">
                 <label for="lf-empresa">Empresa o sociedad</label>
                 <input id="lf-empresa" name="empresa" type="text" autocomplete="organization" maxlength="160">
               </div>

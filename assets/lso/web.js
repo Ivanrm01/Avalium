@@ -214,7 +214,8 @@
       '<div class="campo"><label for="' + p + 'tipo">Qué te ocurre</label><select id="' + p + 'tipo">' +
         URGENCIAS.map(function (u) { return '<option value="' + u[0] + '">' + esc(u[1]) + "</option>"; }).join("") + "</select></div>" +
       '<div class="campo-doble"><div class="campo"><label for="' + p + 'nombre">Nombre</label><input id="' + p + 'nombre" autocomplete="name" maxlength="120"></div>' +
-      '<div class="campo"><label for="' + p + 'telefono">Teléfono</label><input id="' + p + 'telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></div></div>' +
+      '<div class="campo"><label for="' + p + 'telefono">Teléfono</label><input id="' + p + 'telefono" type="tel" inputmode="tel" autocomplete="tel" required maxlength="40"></div></div>' +
+      '<div class="campo"><label for="' + p + 'email">Correo electrónico</label><input id="' + p + 'email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="160"></div>' +
       '<label class="consentimiento"><input type="checkbox" id="' + p + 'consentimiento"><span>Acepto la <a href="/legal/privacidad">política de privacidad</a> y que Avalium me llame para estudiar mi caso.</span></label>' +
       '<input type="text" class="trampa" id="' + p + 'empresa" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<button type="submit" class="btn btn-primary boton">Llamadme con prioridad</button>' +
@@ -229,12 +230,13 @@
       var $u = function (k) { return document.getElementById(p + k); };
       if (!$u("nombre").value.trim()) { $u("nombre").focus(); return avisoU("Dinos tu nombre.", true); }
       if ($u("telefono").value.replace(/\D/g, "").length < 9) { $u("telefono").focus(); return avisoU("Revisa el teléfono: necesitamos al menos nueve cifras.", true); }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($u("email").value.trim())) { $u("email").focus(); return avisoU("Revisa el correo electrónico: lo necesitamos para atenderte.", true); }
       if (!$u("consentimiento").checked) return avisoU("Para llamarte necesitamos que aceptes la política de privacidad.", true);
       var boton = form.querySelector("button[type=submit]");
       boton.disabled = true;
       avisoU("Enviando…");
       enviarApi({
-        urgente: { tipo: $u("tipo").value }, nombre: $u("nombre").value.trim(), telefono: $u("telefono").value.trim(),
+        urgente: { tipo: $u("tipo").value }, nombre: $u("nombre").value.trim(), telefono: $u("telefono").value.trim(), email: $u("email").value.trim(),
         consentimiento: true, empresa: $u("empresa").value, origen: origenVisita(),
         calculo: hayCalculo() ? datosCalculo : undefined
       }).then(function (d) {
@@ -439,7 +441,7 @@
           '<div class="campo"><label for="lso-telefono">Teléfono</label><input id="lso-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" required maxlength="40"></div>' +
         "</div>" +
         '<div class="campo-doble">' +
-          '<div class="campo"><label for="lso-email">Correo electrónico (para enviarte el informe)</label><input id="lso-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="160"></div>' +
+          '<div class="campo"><label for="lso-email">Correo electrónico (para enviarte el informe)</label><input id="lso-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="160"></div>' +
           '<div class="campo"><label for="lso-provincia">Provincia</label><select id="lso-provincia" name="provincia"><option value="">Elige tu provincia</option>' + provincias + "</select></div>" +
         "</div>" +
         '<div class="campo-doble">' +
@@ -487,8 +489,7 @@
     var email = $("lso-email").value.trim();
     if (!nombre) { $("lso-nombre").focus(); return aviso("Dinos tu nombre para poder llamarte.", true); }
     if (telefono.replace(/\D/g, "").length < 9) { $("lso-telefono").focus(); return aviso("Revisa el teléfono: necesitamos un número de al menos nueve cifras.", true); }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("lso-email").focus(); return aviso("Revisa el correo electrónico o déjalo en blanco.", true); }
-    if (contacto.canal === "email" && !email) { $("lso-email").focus(); return aviso("Si prefieres que te escribamos por correo, indícanos la dirección.", true); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $("lso-email").focus(); return aviso("Revisa el correo electrónico: lo necesitamos para enviarte el informe.", true); }
     if (!$("lso-consentimiento").checked) return aviso("Para estudiar tu caso necesitamos que aceptes la política de privacidad.", true);
 
     var boton = $("lso-enviar");

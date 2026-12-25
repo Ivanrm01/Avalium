@@ -166,7 +166,7 @@ const ld = (lista) => ({
 });
 
 module.exports = {
-  version: "20261224", // cambiarlo al tocar los JS o el CSS de /assets/lso
+  version: "20261225", // cambiarlo al tocar los JS o el CSS de /assets/lso
   situaciones, faq, faqCalculadora,
   faqLd: ld(faq), faqCalculadoraLd: ld(faqCalculadora),
   faqLdDe: Object.fromEntries(situaciones.map((s) => [s.slug, ld(s.faq)])),

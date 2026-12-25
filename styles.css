@@ -1292,7 +1292,7 @@ p { font-size: 1rem; line-height: 1.7; color: var(--ink); }
 .lf-more summary::before { content: '+ '; }
 .lf-more[open] summary::before { content: '− '; }
 .lf-more .lf-grid { margin-top: 1rem; }
-.lf-more .lf-field-full { grid-column: 1 / -1; }
+.lf-grid .lf-field-full { grid-column: 1 / -1; }
 .lead-success { background: #FFFFFF; border: 1px solid var(--line); border-left: 3px solid var(--terracotta); padding: clamp(1.5rem, 3vw, 2.25rem); color: var(--navy-soft); text-align: left; position: relative; z-index: 1; line-height: 1.6; }
 .lead-success:focus { outline: none; }
 .lead-success-title { font-family: var(--font-display); font-size: 1.6rem; color: var(--navy); margin: 0 0 0.6rem; }

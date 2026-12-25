@@ -8,7 +8,7 @@ Resumen técnico de lo que se ha tocado y de lo que tienes que hacer tú para de
 |--|--|--|
 | Eventos de conversión | `assets/conversion.js` | Envía a Google Analytics `generate_lead`, `click_to_call`, `click_email`, `lead_form_start` y `cta_click`. Nunca envía nombre, teléfono ni email. |
 | Barra fija en móvil | `assets/conversion.js` + `styles.css` | Botones «Llamar ahora» y «Te llamamos» abajo de la pantalla en móvil (≤ 900 px). |
-| Formulario corto | portada, 4 páginas de servicio, casos de éxito, contacto, artículos del blog | Nombre, teléfono, importe y urgencia + aceptación de privacidad. En Contacto se pueden añadir email y mensaje (opcional). |
+| Formulario corto | portada, 4 páginas de servicio, casos de éxito, contacto, artículos del blog | Nombre, teléfono, email (obligatorio), importe y urgencia + aceptación de privacidad. En Contacto se pueden añadir empresa y mensaje (opcional). |
 | Promesa de llamada | formularios y emails | «Te llamamos hoy si es urgente»: urgente = embargos, providencia de apremio o plazo de recurso; de lunes a viernes antes de las 17:00 (hora de Madrid). Fuera de ese horario el mensaje dice «a primera hora del próximo día laborable». |
 | API de contacto | `api/contact.js` + `api/_lib/mail.js` | Acepta el formulario corto, escapa todo el HTML, antispam (campo trampa + tiempo mínimo + límite por IP), TLS obligatorio. Asunto «🔴 URGENTE · LLAMAR HOY» en los casos urgentes. Funciona también sin JavaScript. |
 | Calculadora pública | `calculadora-garantia-aeat.html` | Aplazamiento/fraccionamiento y suspensión. Muestra el importe a garantizar, el valor mínimo del inmueble y el plazo máximo; el informe completo se envía por email. |
