@@ -65,6 +65,16 @@ function explicarFalloDeRed(error, url) {
   return `No se pudo conectar con el almacén de expedientes${donde}: ${causa.message || codigo || (error && error.message) || "error de red"}.`;
 }
 
+/**
+ * Todas las claves llevan delante «avalium:». Así la base de datos puede ser la
+ * misma que usa otra web sin que se mezclen los expedientes, los turnos ni los
+ * accesos. No cambiar: lo ya guardado dejaría de encontrarse.
+ */
+const PREFIJO = "avalium:";
+const VARIAS_CLAVES = ["DEL", "MGET"];
+const conPrefijo = ([orden, ...resto]) =>
+  [orden, ...resto.map((x, i) => (i === 0 || VARIAS_CLAVES.includes(orden) ? PREFIJO + x : x))];
+
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -88,7 +98,7 @@ export async function comando(partes) {
       respuesta = await fetch(url, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(partes),
+        body: JSON.stringify(conPrefijo(partes)),
         signal: AbortSignal.timeout(6000)
       });
     } catch (error) {

@@ -1,11 +1,11 @@
 # Avalium · Módulo de Ley de Segunda Oportunidad
 
-Captación y gestión de expedientes de exoneración de deudas, dentro de la web y del panel de Avalium. No comparte datos, claves ni base de datos con ningún otro proyecto.
+Captación y gestión de expedientes de exoneración de deudas, dentro de la web y del panel de Avalium. No mezcla sus datos con ningún otro proyecto.
 
 ## 1. Ponerlo en marcha
 
 1. **Sube el proyecto a GitHub** en una rama nueva (no en `main`) y deja que Vercel cree la vista previa.
-2. **Crea la base de datos.** En Vercel: tu proyecto → *Storage* → *Upstash for Redis* → región europea → conectar al proyecto. Vercel añade solo `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
+2. **Crea la base de datos.** En Vercel: tu proyecto → *Storage* → *Upstash for Redis* → región europea → conectar al proyecto. Vercel añade solo `KV_REST_API_URL` y `KV_REST_API_TOKEN`. También puede ser una base que ya use otra web: las claves de Avalium empiezan por `avalium:` y no se mezclan, aunque ambas comparten contraseña y límite de uso.
 3. **Añade las variables** de la tabla siguiente en *Settings → Environment Variables*.
 4. **Vuelve a desplegar** y entra en `/admin` → *Segunda oportunidad* → *Diagnóstico*. Todo lo necesario debe salir como «configurado».
 5. **Haz un test de prueba** en `/ley-segunda-oportunidad`: tiene que aparecer en el panel y llegar dos correos.
@@ -36,7 +36,7 @@ Cada vez que cambie el sistema de acceso habrá que volver a entrar en el panel.
 - **Límite de intentos:** 8 por conexión cada 15 minutos y 20 por cuenta cada hora.
 - **Accesos:** se guardan 12 meses. **Consentimientos de cookies:** 4 años; se descargan en CSV.
 - **Altas, bajas y contraseñas:** en Vercel, con `ADMIN_USUARIOS`. Usa contraseñas largas y distintas. Si cambias el nombre de usuario de alguien, tendrá que activar de nuevo los dos pasos.
-- **Si alguien pierde el móvil y los códigos:** otra persona entra en *Seguridad* → *Personas con acceso* → *Quitar dos pasos*. Si no hay nadie más, borra la clave `seg:cuenta:USUARIO` en el explorador de datos de Upstash.
+- **Si alguien pierde el móvil y los códigos:** otra persona entra en *Seguridad* → *Personas con acceso* → *Quitar dos pasos*. Si no hay nadie más, borra la clave `avalium:seg:cuenta:USUARIO` en el explorador de datos de Upstash.
 - El editor del blog pide además entrar con GitHub: activa también allí la verificación en dos pasos.
 
 ## 2. Dónde está cada cosa

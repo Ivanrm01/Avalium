@@ -48,6 +48,14 @@ async function activar(user = "direccion", password = "clave-de-prueba") {
 beforeEach(() => redis.datos.clear());
 after(() => servidor.parar());
 
+it("todas las claves llevan el prefijo de Avalium: la base de datos puede ser compartida", async () => {
+  redis.ejecutar(["SET", "seg:cuenta:direccion", "de otra web"]);
+  const { cookie } = await activar();
+  await accion(cookie, { accion: "cerrar-todas" });
+  await llamar(consentimiento, { body: { id: "11111111-2222-4333-8444-555555555555", texto: "x" } });
+  assert.deepEqual(redis.claves().filter((k) => !k.startsWith("avalium:")), ["seg:cuenta:direccion"]);
+});
+
 describe("códigos de la app", () => {
   it("coinciden con los del estándar (RFC 6238)", async () => {
     const secreto = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
@@ -69,7 +77,7 @@ describe("sesión", () => {
   });
   it("caduca a los 30 minutos sin uso, y el uso la renueva", async () => {
     const cookie = await entrar();
-    const clave = redis.claves().find((k) => k.startsWith("seg:sesion:"));
+    const clave = redis.claves().find((k) => k.startsWith("avalium:seg:sesion:"));
     redis.envejecer(clave, 1700);
     assert.equal((await llamar(seguridad, { method: "GET", query: { latido: "1" }, cookie })).codigo, 200);
     redis.envejecer(clave, 1700);
@@ -79,7 +87,7 @@ describe("sesión", () => {
   });
   it("no pasa de 12 horas aunque se use", async () => {
     const cookie = await entrar();
-    const e = redis.datos.get(redis.claves().find((k) => k.startsWith("seg:sesion:")));
+    const e = redis.datos.get(redis.claves().find((k) => k.startsWith("avalium:seg:sesion:")));
     e.valor = JSON.stringify({ ...JSON.parse(e.valor), creada: Date.now() - 12 * 3600e3 - 1 });
     assert.equal((await estado(cookie)).codigo, 401);
   });
@@ -256,7 +264,7 @@ describe("registro de consentimientos", () => {
   });
   it("borra lo que tiene más de 4 años", async () => {
     await enviar({});
-    const z = redis.datos.get("cookies:consentimientos").valor;
+    const z = redis.datos.get("avalium:cookies:consentimientos").valor;
     for (const k of z.keys()) z.set(k, Date.now() - 4.1 * 365.25 * 864e5);
     await enviar({ version: "v2" });
     const cookie = await entrar();
