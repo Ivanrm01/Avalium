@@ -1351,3 +1351,68 @@ p { font-size: 1rem; line-height: 1.7; color: var(--ink); }
   .nav .logo { height: 54px; }
   .nav .btn-sm { padding: 0.6rem 0.85rem; font-size: 0.8rem; }
 }
+
+/* ============================================================
+   OPTIMIZACIÓN MÓVIL — va al final para prevalecer
+   ============================================================ */
+@media (max-width: 980px) {
+  /* Cabecera: margen lateral igual que el contenido y botón de menú de 44 px */
+  .nav-inner { padding: 0.5rem var(--pad); }
+  .nav-inner > nav { position: absolute; }
+  .nav-inner .btn-sm { margin-left: auto; min-height: 44px; }
+  .menu-toggle { width: 44px; height: 44px; align-items: center; justify-content: center; margin-right: -11px; }
+  .top-bar { font-size: 0.8rem; }
+  .top-bar-inner { padding: 0; }
+  .top-bar-contact { font-size: 0.8rem; }
+  .top-bar-contact a { padding: 0.65rem 0; }
+
+  /* Menú abierto: siguen a la vista el logo y el botón de contacto */
+  .nav .logo, .nav-inner .btn-sm { position: relative; z-index: 101; }
+  .nav-links { height: 100dvh; padding: 8rem var(--pad) 2rem; overscroll-behavior: contain; }
+  .nav-links a { padding: 1.05rem 0; }
+}
+
+@media (max-width: 900px) {
+  /* El énfasis en bloque dejaba el punto final solo en una línea */
+  .section-head h2 em { display: inline; }
+  .faq-item { padding: 0.65rem 0; }
+  .faq-q { min-height: 48px; gap: 1rem; }
+  .faq-item.open .faq-a { max-height: 1200px; padding: 0.5rem 0 0.75rem; }
+
+  /* Zonas táctiles más amplias sin cambiar el aspecto */
+  .breadcrumb { flex-wrap: wrap; row-gap: 0; }
+  .breadcrumb a, .footer-bottom-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .breadcrumb > * { display: inline-flex; align-items: center; min-height: 44px; }
+  .breadcrumb { margin-top: -0.75rem; margin-bottom: 1rem; }
+  .breadcrumb > :last-child { color: var(--muted); }
+  .footer li { padding: 0; }
+  .footer li a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 0; line-height: 1.4; }
+  .pillar-link { position: relative; }
+  .pillar-link::before { content: ''; position: absolute; inset: -11px -8px; }
+  .lf-more summary { min-height: 44px; display: flex; align-items: center; gap: 0.35rem; }
+
+  /* Textos pequeños: mínimo 12 px y más contraste en el pie */
+  .eyebrow, .legal-hero .eyebrow { font-size: 0.75rem; letter-spacing: 0.16em; }
+  .footer h5, .toc h5, .lf-field label { font-size: 0.78rem; }
+  .legal-hero .breadcrumb { font-size: 0.78rem; }
+  .cookie-table td::before, .legal-table td::before { font-size: 0.75rem; }
+  .footer-bottom { color: rgba(245, 239, 227, 0.7); }
+  .card-meta { gap: 1rem; }
+}
+
+@media (max-width: 760px) {
+  .hero { padding: 2.25rem 0 3rem; }
+  .hero-grid { gap: 1.5rem; }
+  .hero-meta { gap: 1.25rem; }
+  .hero h1 br { display: none; }
+  .section { padding: 3.5rem 0; }
+  .footer-brand { grid-column: 1 / -1; }
+  .footer-grid > * { min-width: 0; }
+  .footer-brand p { max-width: none; }
+}
+
+@media (max-width: 560px) {
+  .hero-cta { flex-direction: column; gap: 0.75rem; }
+  .hero-cta .btn { justify-content: center; min-height: 52px; }
+  .hero-cta-context { max-width: none; }
+}

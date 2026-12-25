@@ -96,7 +96,7 @@
   width: 100%; min-height: 52px; padding: 0.8rem 1rem; font-family: var(--font-body); font-size: 1.05rem; color: var(--navy);
   background: var(--cream); border: 1px solid var(--line-strong); border-radius: 2px; -webkit-appearance: none; appearance: none;
 }
-.calc-q select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 2.4rem; font-size: 0.98rem; }
+.calc-q select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 2.4rem; font-size: 1rem; text-overflow: ellipsis; }
 .calc-input.eur input { padding-right: 2.6rem; font-family: var(--font-display); font-size: 1.45rem; font-variant-numeric: tabular-nums lining-nums; font-variation-settings: "opsz" 72; }
 .calc-input.eur::after { content: '€'; position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.1rem; }
 .calc-input input:focus, .calc-q select:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px rgba(199, 93, 44, 0.15); }
@@ -120,7 +120,7 @@
 .calc-check input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 0.05rem; accent-color: var(--terracotta); }
 
 .calc-adv { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 0.25rem; }
-.calc-adv summary { cursor: pointer; font-size: 0.92rem; color: var(--terracotta); font-weight: 500; list-style: none; min-height: 32px; display: flex; align-items: center; }
+.calc-adv summary { cursor: pointer; font-size: 0.92rem; color: var(--terracotta); font-weight: 500; list-style: none; min-height: 44px; display: flex; align-items: center; }
 .calc-adv summary::-webkit-details-marker { display: none; }
 .calc-adv summary::before { content: '+'; display: inline-block; width: 1.1rem; }
 .calc-adv[open] summary::before { content: '−'; }
@@ -201,7 +201,7 @@
 
 <header class="nav">
   <div class="container nav-inner">
-    <a href="/" class="logo"><img src="assets/logo.png" alt="Avalium Consulting Group"></a>
+    <a href="/" class="logo"><img src="assets/logo-web.webp" width="488" height="210" alt="Avalium Consulting Group"></a>
     <nav><ul class="nav-links">
       <li><a href="suspension-deudas-aeat">Suspensión AEAT</a></li>
       <li><a href="aplazamiento-fraccionamiento-aeat">Aplazamientos</a></li>
@@ -521,7 +521,7 @@
 <footer class="footer">
   <div class="container">
     <div class="footer-grid">
-      <div class="footer-brand"><a href="/" class="logo"><img src="assets/logo-cream.png" alt="Avalium Consulting Group"></a><p>Soluciones con garantías inmobiliarias para deudas tributarias y operaciones societarias.</p></div>
+      <div class="footer-brand"><a href="/" class="logo"><img src="assets/logo-cream-web.webp" width="488" height="210" alt="Avalium Consulting Group"></a><p>Soluciones con garantías inmobiliarias para deudas tributarias y operaciones societarias.</p></div>
       <div><h5>Servicios</h5><ul><li><a href="suspension-deudas-aeat">Suspensión AEAT</a></li><li><a href="aplazamiento-fraccionamiento-aeat">Aplazamientos</a></li><li><a href="ampliacion-capital-garantia-inmobiliaria">Ampliación de capital</a></li><li><a href="hipoteca-unilateral">Hipoteca unilateral</a></li><li><a href="/ley-segunda-oportunidad">Ley de Segunda Oportunidad</a></li><li><a href="calculadora-garantia-aeat">Calculadora de garantías</a></li></ul></div>
       <div><h5>Empresa</h5><ul><li><a href="sobre-nosotros">Sobre nosotros</a></li><li><a href="equipo">Equipo</a></li><li><a href="casos-de-exito">Casos de éxito</a></li><li><a href="blog">Blog</a></li></ul></div>
       <div><h5>Contacto</h5><ul><li>Madrid | Castellón</li><li><a href="tel:+34614149465">+34 614 149 465</a></li><li><a href="mailto:info@avalium.es">info@avalium.es</a></li><li><a href="contacto">Solicitar reunión</a></li></ul></div>

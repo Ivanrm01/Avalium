@@ -153,6 +153,13 @@
 /* Índice del artículo */
 .toc-articulo { position: static; background: var(--cream-deep); border-left: 2px solid var(--terracotta); padding: 1.5rem 1.75rem; margin: 0 0 2.75rem; }
 .toc-articulo .toc-title { font-family: var(--font-display); font-style: italic; color: var(--navy); font-size: 1.05rem; margin-bottom: 0.9rem; }
+.toc-articulo summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.toc-articulo summary::-webkit-details-marker { display: none; }
+.toc-articulo summary::after { content: "+"; color: var(--terracotta); font-size: 1.4rem; line-height: 1; }
+.toc-articulo details[open] summary::after { content: "−"; }
+.toc-articulo details:not([open]) .toc-title { margin-bottom: 0; }
+@media (min-width: 901px) { .related-articles .cards-grid { grid-template-columns: repeat(var(--relacionados), 1fr); } }
+@media (max-width: 760px) { .toc-articulo { padding: 1rem 1.25rem; } .toc-articulo summary { min-height: 44px; } }
 .toc-articulo ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
 .toc-articulo li { counter-increment: toc; margin: 0 0 0.6rem; line-height: 1.45; }
 .toc-articulo li::before { content: counter(toc, decimal-leading-zero); font-family: var(--font-display); font-style: italic; color: var(--terracotta); margin-right: 0.6rem; font-size: 0.85rem; }
@@ -202,12 +209,15 @@
 
     {%- if mostrarIndice %}
     <nav class="toc-articulo" aria-label="Índice del artículo">
-      <p class="toc-title">En este artículo</p>
+      <details open>
+      <summary><span class="toc-title">En este artículo</span></summary>
       <ol>
         {%- for h in indiceArticulo %}
         <li class="nivel-{{ h.nivel }}"><a href="#{{ h.id }}">{{ h.texto }}</a></li>
         {%- endfor %}
       </ol>
+      </details>
+      <script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.toc-articulo details').removeAttribute('open');</script>
     </nav>
     {%- endif %}
 
@@ -235,7 +245,7 @@
       <div><span class="eyebrow">— Seguir leyendo</span></div>
       <h2>Artículos <em>relacionados</em>.</h2>
     </div>
-    <div class="cards-grid" style="grid-template-columns: repeat({{ relacionadosFinal.length }}, 1fr);">
+    <div class="cards-grid" style="--relacionados: {{ relacionadosFinal.length }}">
       {% for r in relacionadosFinal %}
       <a href="/blog/{{ r.slug }}" style="text-decoration: none; color: inherit;">
         <article class="card">

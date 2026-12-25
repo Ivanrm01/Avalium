@@ -9,6 +9,7 @@
 
 .filter-bar { display: flex; gap: 0.5rem 1.5rem; flex-wrap: wrap; padding: 1.5rem 0 2.5rem; border-bottom: 1px solid var(--line); margin-bottom: 3rem; }
 .filter-bar a { font-family: var(--font-body); font-size: 0.85rem; color: var(--muted); padding: 0.4rem 0.85rem; transition: color 0.2s, background 0.2s; border-radius: 2px; text-decoration: none; }
+@media (max-width: 900px) { .filter-bar { gap: 0.25rem 0.5rem; } .filter-bar a { display: inline-flex; align-items: center; min-height: 44px; } }
 .filter-bar a.active, .filter-bar a:hover { color: var(--terracotta); background: var(--cream-deep); }
 
 .empty-state { padding: 4rem 0; text-align: center; color: var(--muted); }

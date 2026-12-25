@@ -164,7 +164,7 @@
 .av-panel-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line,rgba(10,31,51,.12))}\
 .embed-block{border:1px dashed var(--line-strong,rgba(10,31,51,.25));padding:1.5rem;text-align:center;background:var(--cream-deep,#EDE5D3)}\
 .embed-block p{font-size:.85rem;color:var(--navy-soft,#1A3247);margin:0 0 .9rem}\
-@media(max-width:720px){.av-cookie-inner{flex-direction:column;align-items:stretch}.av-cookie-actions{flex-direction:column}.av-btn{width:100%}}';
+@media(max-width:720px){#av-cookie-banner{padding:1.1rem 1.25rem calc(1.1rem + env(safe-area-inset-bottom));max-height:85vh;overflow-y:auto}.av-cookie-inner{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:1rem}.av-cookie-text{flex:none}.av-cookie-text p{font-size:.82rem;line-height:1.5}.av-cookie-actions{display:grid;grid-template-columns:1fr 1fr}.av-btn{width:100%;min-width:0;min-height:44px;padding:.7rem .5rem}.av-btn[data-av="config"]{grid-row:2;grid-column:1/-1}.av-panel-actions .av-btn{width:100%}.av-panel-box{padding:1.5rem 1.25rem}}';
 
   function injectCSS() {
     var s = document.createElement('style');
