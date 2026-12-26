@@ -47,7 +47,7 @@ related:
     title: La AEAT flexibiliza la tasación de inmuebles como garantía
     tag: Aplazamientos
 ---
-La constituyes tú, sobre un inmueble propio, y respalda un aplazamiento, un fraccionamiento o la suspensión de una deuda tributaria con Hacienda, sin aval bancario. No es un préstamo ni te da liquidez: convierte un inmueble que ya tienes en capacidad de negociación. Se firma ante notario, se inscribe en el Registro y, en principio, está **exenta de AJD**. Es la vía habitual cuando el banco no avala o su coste no compensa.
+La constituyes tú, sobre un inmueble propio, y respalda un aplazamiento, un fraccionamiento o la suspensión de una deuda tributaria con Hacienda, sin aval bancario. No es un préstamo ni te da liquidez: convierte un inmueble que ya tienes en capacidad de negociación. Se firma ante notario, se inscribe en el Registro y, en principio, está **exenta de AJD**. Es la vía habitual cuando el banco no avala o su coste no compensa. Si ya la conoces y quieres tramitarla, ve a [constituir una hipoteca unilateral ante la AEAT](/hipoteca-unilateral).
 
 Cuando una empresa o un autónomo no puede pagar a Hacienda en plazo, o quiere recurrir una deuda sin que la ejecución avance, casi siempre necesita una garantía. La primera opción que se le ocurre a todo el mundo es el aval bancario. Pero el aval no siempre está disponible: el banco no lo concede, exige condiciones caras o consume una línea de crédito que hace falta para otra cosa.
 

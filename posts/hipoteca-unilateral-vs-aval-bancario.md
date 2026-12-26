@@ -5,6 +5,9 @@ tag: Hipoteca unilateral
 date: 2026-01-15
 updated: 2026-10-18
 reading_time: 9 min
+seo_title: "Hipoteca unilateral vs aval bancario: comparativa"
+meta_description: "Hipoteca unilateral o aval bancario para garantizar una deuda
+  con Hacienda: costes, plazos, requisitos y disponibilidad de cada opción."
 summary: Comparativa real de costes, plazos, requisitos y disponibilidad entre
   el aval bancario tradicional y la hipoteca unilateral en operaciones de
   garantía AEAT. Datos de mercado contrastados.

@@ -103,7 +103,7 @@ Para importes por debajo del umbral, la respuesta suele ser inmediata. Cuando ha
 
 Esta es la situación que bloquea a muchas empresas solventes: tienen patrimonio, pero no acceso a aval bancario —o el coste del aval no compensa, o no quieren consumir su línea de crédito—.
 
-La buena noticia es que el aval bancario no es la única garantía admitida. También lo son el seguro de caución, la prenda y, sobre todo, la **hipoteca sobre un inmueble**. Si tienes un inmueble con valor suficiente, puedes ofrecerlo como garantía mediante una [hipoteca unilateral a favor de la AEAT](/hipoteca-unilateral) y aplazar la deuda sin depender del banco. Es la vía que trabajamos en Avalium para [aplazar o fraccionar sin aval bancario](/aplazamiento-fraccionamiento-aeat).
+La buena noticia es que el aval bancario no es la única garantía admitida. También lo son el seguro de caución, la prenda y, sobre todo, la **hipoteca sobre un inmueble**. Si tienes un inmueble con valor suficiente, puedes ofrecerlo como garantía mediante una [hipoteca unilateral a favor de la AEAT](/blog/hipoteca-unilateral-a-favor-de-la-aeat-que-es-y-como-funciona) y aplazar la deuda sin depender del banco. Es la vía que trabajamos en Avalium para [aplazar o fraccionar sin aval bancario](/aplazamiento-fraccionamiento-aeat).
 
 Además, desde abril de 2026 [una sentencia obligó a la AEAT a flexibilizar la tasación de esos inmuebles](/blog/la-aeat-flexibiliza-la-tasacion-de-inmuebles-aportados-como-garantia-en-aplazamientos-y-fraccionamientos): ya no hace falta un tasador inscrito en un registro oficial para aplazamientos y fraccionamientos, lo que amplía las formas de acreditar el valor del bien.
 

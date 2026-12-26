@@ -239,7 +239,8 @@ Para que no dupliques trabajo, esto ya está automatizado:
 - Páginas de categoría indexables y enlazadas entre sí.
 - Artículos relacionados automáticos cuando no los defines.
 - Migas de pan.
-- `sitemap.xml` con las fechas reales de modificación y feed RSS en `/feed.xml`.
+- `sitemap.xml` con las fechas reales de modificación (en las páginas fijas, la
+  fecha se cambia a mano en `sitemap.njk` al modificar su texto) y feed RSS en `/feed.xml`.
 - Carga diferida de las imágenes del artículo.
 
 ---

@@ -1,30 +1,33 @@
 ---
 permalink: /sitemap.xml
 eleventyExcludeFromCollections: true
+# "fecha" es el último cambio importante del contenido: actualízala solo al
+# modificar el texto de la página. /blog usa la fecha del último artículo.
+fechaSituaciones: "2026-12-24"
 paginas:
-  - { url: "/", priority: "1.0", changefreq: "monthly" }
-  - { url: "/suspension-deudas-aeat", priority: "0.9", changefreq: "monthly" }
-  - { url: "/aplazamiento-fraccionamiento-aeat", priority: "0.9", changefreq: "monthly" }
-  - { url: "/ampliacion-capital-garantia-inmobiliaria", priority: "0.9", changefreq: "monthly" }
-  - { url: "/hipoteca-unilateral", priority: "0.9", changefreq: "monthly" }
-  - { url: "/calculadora-garantia-aeat", priority: "0.9", changefreq: "monthly" }
-  - { url: "/ley-segunda-oportunidad", priority: "0.9", changefreq: "monthly" }
-  - { url: "/ley-segunda-oportunidad/calculadora", priority: "0.8", changefreq: "monthly" }
-  - { url: "/casos-de-exito", priority: "0.8", changefreq: "monthly" }
-  - { url: "/contacto", priority: "0.8", changefreq: "monthly" }
+  - { url: "/", fecha: "2026-12-26", priority: "1.0", changefreq: "monthly" }
+  - { url: "/suspension-deudas-aeat", fecha: "2026-12-25", priority: "0.9", changefreq: "monthly" }
+  - { url: "/aplazamiento-fraccionamiento-aeat", fecha: "2026-12-25", priority: "0.9", changefreq: "monthly" }
+  - { url: "/ampliacion-capital-garantia-inmobiliaria", fecha: "2026-12-25", priority: "0.9", changefreq: "monthly" }
+  - { url: "/hipoteca-unilateral", fecha: "2026-12-26", priority: "0.9", changefreq: "monthly" }
+  - { url: "/calculadora-garantia-aeat", fecha: "2026-12-25", priority: "0.9", changefreq: "monthly" }
+  - { url: "/ley-segunda-oportunidad", fecha: "2026-12-24", priority: "0.9", changefreq: "monthly" }
+  - { url: "/ley-segunda-oportunidad/calculadora", fecha: "2026-12-24", priority: "0.8", changefreq: "monthly" }
+  - { url: "/casos-de-exito", fecha: "2026-12-25", priority: "0.8", changefreq: "monthly" }
+  - { url: "/contacto", fecha: "2026-12-25", priority: "0.8", changefreq: "monthly" }
   - { url: "/blog", priority: "0.8", changefreq: "weekly" }
-  - { url: "/sobre-nosotros", priority: "0.7", changefreq: "monthly" }
-  - { url: "/equipo", priority: "0.7", changefreq: "monthly" }
-  - { url: "/legal/aviso-legal", priority: "0.3", changefreq: "yearly" }
-  - { url: "/legal/privacidad", priority: "0.3", changefreq: "yearly" }
-  - { url: "/legal/cookies", priority: "0.3", changefreq: "yearly" }
+  - { url: "/sobre-nosotros", fecha: "2026-12-25", priority: "0.7", changefreq: "monthly" }
+  - { url: "/equipo", fecha: "2026-12-25", priority: "0.7", changefreq: "monthly" }
+  - { url: "/legal/aviso-legal", fecha: "2026-09-04", priority: "0.3", changefreq: "yearly" }
+  - { url: "/legal/privacidad", fecha: "2026-12-26", priority: "0.3", changefreq: "yearly" }
+  - { url: "/legal/cookies", fecha: "2026-12-26", priority: "0.3", changefreq: "yearly" }
 ---
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- for p in paginas %}
   <url>
     <loc>https://www.avalium.es{{ p.url }}</loc>
-    <lastmod>{{ page.date | dateISO }}</lastmod>
+    <lastmod>{{ p.fecha or (collections.posts[0].date | dateISO) }}</lastmod>
     <changefreq>{{ p.changefreq }}</changefreq>
     <priority>{{ p.priority }}</priority>
   </url>
@@ -33,7 +36,7 @@ paginas:
 {%- for s in lso.situaciones %}
   <url>
     <loc>https://www.avalium.es/ley-segunda-oportunidad/{{ s.slug }}</loc>
-    <lastmod>{{ page.date | dateISO }}</lastmod>
+    <lastmod>{{ fechaSituaciones }}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

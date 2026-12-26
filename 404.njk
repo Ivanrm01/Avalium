@@ -1,0 +1,45 @@
+---
+permalink: /404.html
+eleventyExcludeFromCollections: true
+seccion: ninguna
+---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página no encontrada | Avalium</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<link rel="preload" href="/assets/fonts/dm-sans-v17-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/fraunces-v40-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<script src="/assets/cookies.js"></script>
+</head>
+<body>
+{% include "partials/cabecera.njk" %}
+<section class="page-hero">
+  <div class="container-narrow">
+    <span class="eyebrow">— Error 404</span>
+    <h1 style="margin-top: 1rem;">No encontramos esta <em>página</em>.</h1>
+    <p class="lede" style="margin-top: 1.5rem;">Puede que el enlace esté mal escrito o que la hayamos movido. Quizá buscabas una de estas:</p>
+    <ul style="margin: 1.5rem 0 0 1.25rem; line-height: 2.2;">
+      <li><a href="/suspension-deudas-aeat">Suspender una deuda con Hacienda</a></li>
+      <li><a href="/aplazamiento-fraccionamiento-aeat">Aplazar o fraccionar una deuda</a></li>
+      <li><a href="/hipoteca-unilateral">Constituir una hipoteca unilateral</a></li>
+      <li><a href="/ley-segunda-oportunidad">Ley de Segunda Oportunidad</a></li>
+      <li><a href="/blog">Blog</a></li>
+    </ul>
+    <div class="hero-cta" style="margin-top: 2rem;">
+      <a href="/" class="btn btn-primary">Volver al inicio <span class="arrow">→</span></a>
+      <a href="/contacto" class="btn btn-ghost">Contactar</a>
+    </div>
+  </div>
+</section>
+{% include "partials/pie.njk" %}
+<script src="/assets/menu.js"></script>
+<script src="/assets/conversion.js" defer></script>
+</body>
+</html>

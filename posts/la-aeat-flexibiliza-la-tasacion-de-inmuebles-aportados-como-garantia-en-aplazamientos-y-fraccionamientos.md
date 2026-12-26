@@ -65,7 +65,7 @@ Ha bajado la barrera formal (quién firma), pero no la barrera técnica (qué di
 
 Es tentador leer este cambio como *"ahora aplazar con un inmueble es más fácil"*. La lectura correcta es otra: ahora hay **más vías para acreditar el valor**, pero la responsabilidad de que la garantía funcione recae más que nunca en cómo se estructura.
 
-Una garantía inmobiliaria frente a la AEAT no es solo una tasación. Es un encaje entre el importe a garantizar, el inmueble disponible, sus cargas, los plazos del procedimiento y la forma jurídica de la garantía —habitualmente, una [hipoteca unilateral a favor de la AEAT](/hipoteca-unilateral)—. Cualquiera de esas piezas mal calibrada puede tumbar una solicitud que, sobre el papel, parecía viable. No todas las deudas necesitan el mismo aval: algunas necesitan estructura.
+Una garantía inmobiliaria frente a la AEAT no es solo una tasación. Es un encaje entre el importe a garantizar, el inmueble disponible, sus cargas, los plazos del procedimiento y la forma jurídica de la garantía —habitualmente, una [hipoteca unilateral a favor de la AEAT](/blog/hipoteca-unilateral-a-favor-de-la-aeat-que-es-y-como-funciona)—. Cualquiera de esas piezas mal calibrada puede tumbar una solicitud que, sobre el papel, parecía viable. No todas las deudas necesitan el mismo aval: algunas necesitan estructura.
 
 ## Qué significa para ti, según tu situación
 
