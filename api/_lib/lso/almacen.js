@@ -7,7 +7,6 @@
  *   lso:exp:<id>          JSON   expediente completo (sin el texto de los escritos)
  *   lso:resumen           HASH   id → resumen para el listado y el aviso diario
  *   lso:escritos:<id>     HASH   clave del escrito → texto del borrador
- *   lso:tel:<teléfono>    texto  último expediente de ese teléfono (30 días)
  *   lso:turno             número reparto por turnos entre responsables
  *
  * El texto de los escritos va aparte porque pesa: así el listado y el aviso
@@ -21,7 +20,6 @@ const K = {
   exp: "lso:exp:",
   resumen: "lso:resumen",
   escritos: "lso:escritos:",
-  tel: "lso:tel:",
   turno: "lso:turno"
 };
 
@@ -84,30 +82,25 @@ export async function leerTextoEscrito(id, clave) {
 }
 
 /** Borrado real de todo lo del expediente (derecho de supresión, art. 17 RGPD). */
-export async function borrarExpediente(id, telefono) {
+export async function borrarExpediente(id) {
   await comando(["DEL", K.exp + id]);
   await comando(["DEL", K.escritos + id]);
   await comando(["HDEL", K.resumen, id]);
   await comando(["ZREM", K.indice, id]);
-  if (telefono) {
-    const clave = K.tel + soloDigitos(telefono);
-    if ((await comando(["GET", clave])) === id) await comando(["DEL", clave]);
-  }
 }
 
 export const soloDigitos = (t) => String(t || "").replace(/\D/g, "").replace(/^(00)?34(?=\d{9}$)/, "");
 
-/** Expediente reciente del mismo teléfono, para no duplicar a quien repite el test. */
+/**
+ * Expediente vivo más reciente con ese teléfono, para no duplicar contactos. Se
+ * busca en el listado, así que vale igual para los que entran por la web, los
+ * dados de alta a mano y los que han cambiado de número.
+ */
 export async function expedientePorTelefono(telefono) {
   const d = soloDigitos(telefono);
   if (d.length < 9) return null;
-  return (await comando(["GET", K.tel + d])) || null;
-}
-
-export async function recordarTelefono(telefono, id) {
-  const d = soloDigitos(telefono);
-  if (d.length < 9) return;
-  await comando(["SET", K.tel + d, id, "EX", String(30 * 24 * 3600)]);
+  const x = (await listarResumenes()).find((r) => r.fase !== "descartado" && soloDigitos(r.telefono) === d);
+  return x ? x.id : null;
 }
 
 /** Reparto por turnos entre los responsables configurados. */

@@ -33,7 +33,7 @@ export function leerCuerpo(req) {
   const b = req.body;
   if (!b) return {};
   if (typeof b === 'string') {
-    try { return JSON.parse(b); } catch (e) {
+    try { const d = JSON.parse(b); return d && typeof d === 'object' ? d : {}; } catch (e) {
       return Object.fromEntries(new URLSearchParams(b));
     }
   }

@@ -155,7 +155,7 @@ describe("exoneración del crédito público (art. 489 TRLC y STS 264/2026)", ()
       ac({ id: "4", nombre: "Ayuntamiento", tipo: "administracion", principal: 1200 }),
       ac({ id: "5", nombre: "Banco", tipo: "banco", principal: 20000, accesorios: 2000 }),
     ]);
-    const aeat = r.publicos.find((p) => p.clave === "Q0000000A");
+    const aeat = r.publicos.find((p) => p.clave === "AEAT");
     assert.equal(aeat.principal, 16000);
     assert.equal(aeat.exonerable, 10000);
     const exAeat = r.porAcreedor.filter((c) => c.acreedor.nif === "Q0000000A").reduce((s, c) => s + c.exonerable, 0);

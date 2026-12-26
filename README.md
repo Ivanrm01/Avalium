@@ -90,7 +90,7 @@ Esto es lo que permite a Decap CMS validar tu identidad cuando te logueas en `/a
    - **Application name**: `Avalium CMS` (o lo que quieras)
    - **Homepage URL**: la URL que te ha dado Vercel (ej. `https://avalium-website.vercel.app`). Si ya tienes el dominio configurado, pon `https://avalium.es`.
    - **Authorization callback URL**: la misma URL anterior **+ `/api/callback`**.
-     Ejemplo: `https://avalium.es/api/callback`
+     Ejemplo: `https://www.avalium.es/api/callback`
 4. Pulsa **Register application**
 5. En la siguiente pantalla:
    - Verás un **Client ID** → cópialo a un bloc de notas

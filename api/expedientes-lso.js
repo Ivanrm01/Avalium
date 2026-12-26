@@ -12,9 +12,9 @@
 import { exigirSesion } from "./_lib/sesion.js";
 import {
   almacenDisponible, listarResumenes, leerExpediente, borrarExpediente,
-  guardarTextoEscrito, leerTextoEscrito
+  guardarTextoEscrito, leerTextoEscrito, expedientePorTelefono
 } from "./_lib/lso/almacen.js";
-import { probarAlmacen } from "./_lib/almacen.js";
+import { probarAlmacen, reservado } from "./_lib/almacen.js";
 import { enviarCorreo, correoConfigurado } from "./_lib/lso/correo.js";
 import {
   M, E, limpio, fecha, anotar, conDespacho, despachoPorDefecto, equipo, tarifas, hoy, FUENTES,
@@ -118,6 +118,12 @@ export default async function handler(req, res) {
     if (accion === "crear") {
       const c = sanearCliente(d.cliente);
       if (!c.nombre) return res.status(400).json({ error: "Indica al menos el nombre." });
+      const existente = d.duplicar === true ? null : await expedientePorTelefono(c.telefono);
+      if (existente) {
+        const x = await leerExpediente(existente);
+        const de = (x && x.cliente && x.cliente.nombre) || "otro contacto";
+        return res.status(409).json({ error: `Ese teléfono ya está en el expediente ${existente}, de ${de}.`, existente });
+      }
       const e = nuevoExpediente({
         cliente: Object.assign({ telefono: "", email: "", provincia: "", canal: "llamada", franja: "indiferente", observaciones: "" }, c),
         respuestas: null,
@@ -137,7 +143,7 @@ export default async function handler(req, res) {
       for (const id of ids) {
         const e = await leerExpediente(id);
         if (!e) continue;
-        await borrarExpediente(id, e.cliente && e.cliente.telefono);
+        await borrarExpediente(id);
         borrados++;
         console.log("Expediente LSO borrado", id, "por", control.sesion.usuario);
       }
@@ -145,176 +151,216 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, borrados });
     }
 
-    // A partir de aquí todas las acciones son sobre un expediente.
-    const e = await leerExpediente(limpio(d.id, 40));
-    if (!e) return res.status(404).json({ error: "Expediente no encontrado." });
-
-    if (accion === "abrir") {
-      return res.status(200).json({ expediente: conDespacho(e), equipo: equipo(), hoy: hoy(), fuentes: FUENTES });
-    }
-
-    if (accion === "actualizar") {
-      const c = d.cambios || {};
-      const faseAntes = e.fase;
-
-      if (c.fase && FASES.includes(c.fase) && c.fase !== e.fase) {
-        e.fase = c.fase;
-        e.faseCambiada = new Date().toISOString();
-        anotar(e, quien, `Fase: ${nombreFase(faseAntes)} → ${nombreFase(e.fase)}`, "fase");
-        if (M.FASES_CLIENTE.includes(e.fase) && !e.judicial) e.judicial = sanearJudicial(E.judicialInicial(e));
-      }
-      if (c.motivoDescarte !== undefined) e.motivoDescarte = limpio(c.motivoDescarte, 300);
-      if (c.asignado !== undefined && c.asignado !== e.asignado) {
-        e.asignado = limpio(c.asignado, 120);
-        anotar(e, quien, e.asignado ? `Asignado a ${e.asignado}` : "Sin asignar", "sistema");
-      }
-      if (typeof c.notas === "string") e.notas = limpio(c.notas, 8000);
-      if (c.proximoSeguimiento !== undefined) e.proximoSeguimiento = fecha(c.proximoSeguimiento);
-      if (c.cita !== undefined) {
-        const cita = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(c.cita)) ? String(c.cita) : "";
-        if (cita && cita !== e.cita) anotar(e, quien, `Consulta fijada para el ${cita.slice(0, 10).split("-").reverse().join("/")} a las ${cita.slice(11)}`, "cita");
-        e.cita = cita;
-      }
-      if (c.comercial !== undefined) e.comercial = Boolean(c.comercial);
-      if (c.cliente) e.cliente = sanearCliente(c.cliente, e.cliente);
-      if (c.respuestas && M.validarRespuestas(c.respuestas)) {
-        e.respuestas = M.normalizarRespuestas(c.respuestas);
-        e.resultado = M.evaluar(e.respuestas, tarifas());
-        anotar(e, quien, "Respuestas del test corregidas y reevaluadas", "sistema");
-      }
-      if (c.documentos) {
-        const antes = Object.values(e.documentos || {}).filter((x) => x.estado === "recibido" || x.estado === "validado").length;
-        e.documentos = sanearDocumentos(c.documentos);
-        const despues = Object.values(e.documentos).filter((x) => x.estado === "recibido" || x.estado === "validado").length;
-        if (despues !== antes) anotar(e, quien, `Documentación: ${despues} documento${despues === 1 ? "" : "s"} recibido${despues === 1 ? "" : "s"}`, "documento");
-      }
-      if (c.honorarios) {
-        e.honorarios = {
-          importe: Math.max(0, Math.round((Number(c.honorarios.importe) || 0) * 100) / 100),
-          pagos: sanearPagos(c.honorarios.pagos)
-        };
-      }
-      if (c.judicial) e.judicial = sanearJudicial(c.judicial);
-      if (c.acreedores) e.acreedores = sanearAcreedores(c.acreedores);
-      if (c.bienes) e.bienes = sanearBienes(c.bienes);
-      if (c.despacho) {
-        const dd = c.despacho;
-        e.despacho = {
-          letrado: limpio(dd.letrado, 160),
-          colegiado: limpio(dd.colegiado, 20),
-          colegio: limpio(dd.colegio, 80),
-          procurador: limpio(dd.procurador, 160)
-        };
-      }
-
-      await persistir(e);
-
-      let aviso = "";
-      if (c.avisarCliente && e.fase !== faseAntes && e.cliente && e.cliente.email && correoConfigurado()) {
-        const m = avisoAvance(e);
-        if (m) {
-          try {
-            await enviarCorreo({ remitente: "Avalium", para: e.cliente.email, asunto: m.asunto, html: m.html });
-            anotar(e, quien, `Aviso de avance enviado al cliente: ${m.asunto}`, "email");
-            await persistir(e);
-            aviso = "Se ha avisado al cliente por correo.";
-          } catch (err) {
-            aviso = "No se pudo enviar el aviso al cliente: " + err.message;
-          }
-        }
-      }
-      return res.status(200).json({ expediente: conDespacho(e), aviso });
-    }
-
-    if (accion === "registrar") {
-      const tipo = ["llamada", "whatsapp", "email", "nota"].includes(d.tipo) ? d.tipo : "nota";
-      const resultado = ["contesta", "no_contesta"].includes(d.resultado) ? d.resultado : "";
-      const texto = limpio(d.texto, 2000);
-      const etiquetas = { llamada: "Llamada", whatsapp: "WhatsApp", email: "Correo", nota: "Nota" };
-      const partes = [etiquetas[tipo]];
-      if (resultado === "contesta") partes.push("contesta");
-      if (resultado === "no_contesta") partes.push("no contesta");
-      anotar(e, quien, partes.join(" · ") + (texto ? ": " + texto : ""), tipo);
-
-      if (tipo !== "nota" && resultado !== "no_contesta" && !e.primerContacto) e.primerContacto = new Date().toISOString();
-      if (tipo !== "nota" && e.fase === "nuevo") {
-        e.fase = "contactado";
-        e.faseCambiada = new Date().toISOString();
-        anotar(e, quien, "Fase: Nuevo → Contactado", "fase");
-      }
-      const festivos = despachoPorDefecto().festivos;
-      if (resultado === "no_contesta") {
-        e.intentos = (e.intentos || 0) + 1;
-        e.proximoSeguimiento = sumarHabiles(hoy(), ESPERAS[Math.min(e.intentos - 1, ESPERAS.length - 1)], festivos);
-      } else if (resultado === "contesta") {
-        e.intentos = 0;
-        if (e.proximoSeguimiento && e.proximoSeguimiento <= hoy()) e.proximoSeguimiento = "";
-      }
-      await persistir(e);
-      return res.status(200).json({ expediente: conDespacho(e) });
-    }
-
-    if (accion === "escrito") {
-      const clave = limpio(d.clave, 120);
-      return res.status(200).json({
-        contenido: await leerTextoEscrito(e.id, clave),
-        meta: (e.escritos || {})[clave] || null
-      });
-    }
-
-    if (accion === "guardarEscrito") {
-      const clave = limpio(d.clave, 120);
-      const tipo = limpio(d.tipo, 40);
-      if (!E.definicion(tipo) || !clave.startsWith(tipo)) return res.status(400).json({ error: "Tipo de escrito desconocido." });
-      const contenido = String(d.contenido || "").slice(0, 400000);
-      if (!contenido.trim()) return res.status(400).json({ error: "El escrito está vacío." });
-      const estado = ["borrador", "revisado", "presentado"].includes(d.estado) ? d.estado : "borrador";
-      const faltan = E.pendientes(contenido);
-      if (estado !== "borrador" && faltan.length) {
-        return res.status(400).json({ error: `${faltan.length === 1 ? "Queda 1 dato" : `Quedan ${faltan.length} datos`} por completar: ${faltan.slice(0, 4).join(", ")}${faltan.length > 4 ? "…" : ""}` });
-      }
-      e.escritos = e.escritos || {};
-      const ahora = new Date().toISOString();
-      const previo = e.escritos[clave] || { creado: ahora, autor: quien };
-      const meta = Object.assign({}, previo, {
-        tipo,
-        refId: limpio(d.refId, 40) || undefined,
-        titulo: limpio(d.titulo, 200) || E.definicion(tipo).nombre,
-        estado,
-        actualizado: ahora
-      });
-      if (estado === "revisado" && previo.estado !== "revisado") Object.assign(meta, { revisadoPor: quien, revisadoEn: ahora });
-      if (estado === "presentado") {
-        meta.presentadoEn = fecha(d.presentadoEn) || meta.presentadoEn || hoy();
-        meta.justificante = limpio(d.justificante, 120);
-      }
-      e.escritos[clave] = meta;
-      await guardarTextoEscrito(e.id, clave, contenido);
-      if (previo.estado !== estado || !e.escritos[clave].creado) {
-        anotar(e, quien, `Escrito «${meta.titulo}»: ${estado}${estado === "presentado" && meta.justificante ? " (justificante " + meta.justificante + ")" : ""}`, "escrito");
-      }
-      await persistir(e);
-      return res.status(200).json({ expediente: conDespacho(e), meta });
-    }
-
-    if (accion === "correo") {
-      if (!correoConfigurado()) return res.status(400).json({ error: "El correo no está configurado (SMTP_USER y SMTP_PASS en Vercel)." });
-      const para = e.cliente && e.cliente.email;
-      if (!para) return res.status(400).json({ error: "El cliente no tiene correo electrónico." });
-      let m = null;
-      if (d.plantilla === "documentacion") m = listaDocumentos(e, limpio(d.nota, 2000));
-      else if (d.plantilla === "avance") m = avisoAvance(e);
-      if (!m) return res.status(400).json({ error: "No hay nada que enviar con esa plantilla en esta fase." });
-      if (m.pendientes === 0) return res.status(400).json({ error: "No hay documentos pendientes." });
-      await enviarCorreo({ remitente: "Avalium", para, asunto: m.asunto, html: m.html });
-      anotar(e, quien, `Correo al cliente: ${m.asunto}`, "email");
-      await persistir(e);
-      return res.status(200).json({ expediente: conDespacho(e), ok: true });
-    }
-
-    return res.status(400).json({ error: "Acción no reconocida: " + accion });
+    // A partir de aquí todas las acciones son sobre un expediente. Las que lo
+    // cambian lo reservan, para que dos guardados a la vez no se pisen.
+    const idExp = limpio(d.id, 40);
+    const tarea = () => sobreExpediente({ res, d, accion, quien, idExp });
+    if (["actualizar", "registrar", "guardarEscrito", "correo"].includes(accion)) return await reservado(idExp, tarea);
+    return await tarea();
   } catch (error) {
     console.error("Panel de segunda oportunidad:", error);
     return res.status(500).json({ error: (error && error.message) || "Error inesperado en el servidor." });
   }
+}
+
+/**
+ * Partes del expediente que otra persona ha cambiado desde que se abrió la ficha.
+ * «base» son las versiones que tenía delante quien guarda.
+ */
+function pisados(e, cambios, base) {
+  if (!base || typeof base !== "object") return [];
+  return Object.keys(cambios).filter((k) => PARTES[k] && (Number((e.versiones || {})[k]) || 0) !== (Number(base[k]) || 0));
+}
+
+const PARTES = {
+  notas: "las notas", proximoSeguimiento: "el seguimiento", cita: "la consulta", cliente: "los datos de contacto",
+  comercial: "la autorización comercial", respuestas: "el test", documentos: "la documentación", honorarios: "los honorarios",
+  judicial: "el expediente judicial", despacho: "el letrado que firma", acreedores: "los acreedores", bienes: "los bienes"
+};
+
+async function sobreExpediente({ res, d, accion, quien, idExp }) {
+  const e = await leerExpediente(idExp);
+  if (!e) return res.status(404).json({ error: "Expediente no encontrado." });
+
+  if (accion === "abrir") {
+    return res.status(200).json({ expediente: conDespacho(e), equipo: equipo(), hoy: hoy(), fuentes: FUENTES });
+  }
+
+  if (accion === "actualizar") {
+    const c = d.cambios || {};
+    const faseAntes = e.fase;
+    const conflicto = pisados(e, c, d.base);
+    if (conflicto.length) {
+      return res.status(409).json({
+        error: `Otra persona ha cambiado ${conflicto.map((k) => PARTES[k]).join(", ")} mientras tenías la ficha abierta, y no se ha guardado nada. ` +
+          "Lo que has escrito sigue en pantalla: cópialo, pulsa «Descartar» para ver la versión actual y vuelve a ponerlo."
+      });
+    }
+    const antes = Object.fromEntries(Object.keys(PARTES).map((k) => [k, JSON.stringify(e[k])]));
+
+    if (c.fase && FASES.includes(c.fase) && c.fase !== e.fase) {
+      e.fase = c.fase;
+      e.faseCambiada = new Date().toISOString();
+      anotar(e, quien, `Fase: ${nombreFase(faseAntes)} → ${nombreFase(e.fase)}`, "fase");
+      if (M.FASES_CLIENTE.includes(e.fase) && !e.judicial) e.judicial = sanearJudicial(E.judicialInicial(e));
+    }
+    if (c.motivoDescarte !== undefined) e.motivoDescarte = limpio(c.motivoDescarte, 300);
+    if (c.asignado !== undefined && c.asignado !== e.asignado) {
+      e.asignado = limpio(c.asignado, 120);
+      anotar(e, quien, e.asignado ? `Asignado a ${e.asignado}` : "Sin asignar", "sistema");
+    }
+    if (typeof c.notas === "string") e.notas = limpio(c.notas, 8000);
+    if (c.proximoSeguimiento !== undefined) e.proximoSeguimiento = fecha(c.proximoSeguimiento);
+    if (c.cita !== undefined) {
+      const cita = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(c.cita)) ? String(c.cita) : "";
+      if (cita && cita !== e.cita) anotar(e, quien, `Consulta fijada para el ${cita.slice(0, 10).split("-").reverse().join("/")} a las ${cita.slice(11)}`, "cita");
+      e.cita = cita;
+    }
+    if (c.comercial !== undefined) e.comercial = Boolean(c.comercial);
+    if (c.cliente) e.cliente = sanearCliente(c.cliente, e.cliente);
+    if (c.respuestas && M.validarRespuestas(c.respuestas)) {
+      e.respuestas = M.normalizarRespuestas(c.respuestas);
+      e.resultado = M.evaluar(e.respuestas, tarifas());
+      anotar(e, quien, "Respuestas del test corregidas y reevaluadas", "sistema");
+    }
+    if (c.documentos) {
+      const habia = Object.values(e.documentos || {}).filter((x) => x.estado === "recibido" || x.estado === "validado").length;
+      e.documentos = sanearDocumentos(c.documentos);
+      const despues = Object.values(e.documentos).filter((x) => x.estado === "recibido" || x.estado === "validado").length;
+      if (despues !== habia) anotar(e, quien, `Documentación: ${despues} documento${despues === 1 ? "" : "s"} recibido${despues === 1 ? "" : "s"}`, "documento");
+    }
+    if (c.honorarios) {
+      e.honorarios = {
+        importe: Math.max(0, Math.round((Number(c.honorarios.importe) || 0) * 100) / 100),
+        pagos: sanearPagos(c.honorarios.pagos)
+      };
+    }
+    if (c.judicial) e.judicial = sanearJudicial(c.judicial);
+    if (c.acreedores) e.acreedores = sanearAcreedores(c.acreedores);
+    if (c.bienes) e.bienes = sanearBienes(c.bienes);
+    if (c.despacho) {
+      const dd = c.despacho;
+      e.despacho = {
+        letrado: limpio(dd.letrado, 160),
+        colegiado: limpio(dd.colegiado, 20),
+        colegio: limpio(dd.colegio, 80),
+        procurador: limpio(dd.procurador, 160)
+      };
+    }
+
+    e.versiones = e.versiones || {};
+    Object.keys(PARTES).filter((k) => c[k] !== undefined && JSON.stringify(e[k]) !== antes[k])
+      .forEach((k) => { e.versiones[k] = (Number(e.versiones[k]) || 0) + 1; });
+    await persistir(e);
+
+    let aviso = "";
+    if (c.avisarCliente && e.fase !== faseAntes && e.cliente && e.cliente.email && correoConfigurado()) {
+      const m = avisoAvance(e);
+      if (m) {
+        try {
+          await enviarCorreo({ remitente: "Avalium", para: e.cliente.email, asunto: m.asunto, html: m.html });
+          anotar(e, quien, `Aviso de avance enviado al cliente: ${m.asunto}`, "email");
+          await persistir(e);
+          aviso = "Se ha avisado al cliente por correo.";
+        } catch (err) {
+          aviso = "No se pudo enviar el aviso al cliente: " + err.message;
+        }
+      }
+    }
+    return res.status(200).json({ expediente: conDespacho(e), aviso });
+  }
+
+  if (accion === "registrar") {
+    const tipo = ["llamada", "whatsapp", "email", "nota"].includes(d.tipo) ? d.tipo : "nota";
+    const resultado = ["contesta", "no_contesta"].includes(d.resultado) ? d.resultado : "";
+    const texto = limpio(d.texto, 2000);
+    const etiquetas = { llamada: "Llamada", whatsapp: "WhatsApp", email: "Correo", nota: "Nota" };
+    const partes = [etiquetas[tipo]];
+    if (resultado === "contesta") partes.push("contesta");
+    if (resultado === "no_contesta") partes.push("no contesta");
+    anotar(e, quien, partes.join(" · ") + (texto ? ": " + texto : ""), tipo);
+
+    if (tipo !== "nota" && resultado !== "no_contesta" && !e.primerContacto) e.primerContacto = new Date().toISOString();
+    if (tipo !== "nota" && e.fase === "nuevo") {
+      e.fase = "contactado";
+      e.faseCambiada = new Date().toISOString();
+      anotar(e, quien, "Fase: Nuevo → Contactado", "fase");
+    }
+    const festivos = despachoPorDefecto().festivos;
+    if (resultado === "no_contesta") {
+      e.intentos = (e.intentos || 0) + 1;
+      e.proximoSeguimiento = sumarHabiles(hoy(), ESPERAS[Math.min(e.intentos - 1, ESPERAS.length - 1)], festivos);
+    } else if (resultado === "contesta") {
+      e.intentos = 0;
+      if (e.proximoSeguimiento && e.proximoSeguimiento <= hoy()) e.proximoSeguimiento = "";
+    }
+    await persistir(e);
+    return res.status(200).json({ expediente: conDespacho(e) });
+  }
+
+  if (accion === "escrito") {
+    const clave = limpio(d.clave, 120);
+    return res.status(200).json({
+      contenido: await leerTextoEscrito(e.id, clave),
+      meta: (e.escritos || {})[clave] || null
+    });
+  }
+
+  if (accion === "guardarEscrito") {
+    const clave = limpio(d.clave, 120);
+    const tipo = limpio(d.tipo, 40);
+    if (!E.definicion(tipo) || !clave.startsWith(tipo)) return res.status(400).json({ error: "Tipo de escrito desconocido." });
+    const contenido = String(d.contenido || "").slice(0, 400000);
+    if (!contenido.trim()) return res.status(400).json({ error: "El escrito está vacío." });
+    const estado = ["borrador", "revisado", "presentado"].includes(d.estado) ? d.estado : "borrador";
+    const faltan = E.pendientes(contenido);
+    if (estado !== "borrador" && faltan.length) {
+      return res.status(400).json({ error: `${faltan.length === 1 ? "Queda 1 dato" : `Quedan ${faltan.length} datos`} por completar: ${faltan.slice(0, 4).join(", ")}${faltan.length > 4 ? "…" : ""}` });
+    }
+    e.escritos = e.escritos || {};
+    const ahora = new Date().toISOString();
+    const previo = e.escritos[clave] || { creado: ahora, autor: quien };
+    if (d.base !== undefined && String(d.base) !== String(previo.actualizado || "")) {
+      return res.status(409).json({ error: "Otra persona ha guardado este escrito mientras lo tenías abierto, y no se ha guardado nada. Copia tu texto, vuelve al expediente y abre de nuevo el escrito." });
+    }
+    const meta = Object.assign({}, previo, {
+      tipo,
+      refId: limpio(d.refId, 40) || undefined,
+      titulo: limpio(d.titulo, 200) || E.definicion(tipo).nombre,
+      estado,
+      actualizado: ahora
+    });
+    if (estado === "revisado" && previo.estado !== "revisado") Object.assign(meta, { revisadoPor: quien, revisadoEn: ahora });
+    if (estado === "presentado") {
+      meta.presentadoEn = fecha(d.presentadoEn) || meta.presentadoEn || hoy();
+      meta.justificante = limpio(d.justificante, 120);
+      // A qué notificación responde: si llega otra posterior, abre un plazo nuevo.
+      const n = E.escritosDelExpediente(conDespacho(e), new Date()).find((x) => x.clave === clave);
+      if (n && n.plazo) meta.plazoOrigen = n.plazo.origen;
+    }
+    e.escritos[clave] = meta;
+    await guardarTextoEscrito(e.id, clave, contenido);
+    if (previo.estado !== estado || !e.escritos[clave].creado) {
+      anotar(e, quien, `Escrito «${meta.titulo}»: ${estado}${estado === "presentado" && meta.justificante ? " (justificante " + meta.justificante + ")" : ""}`, "escrito");
+    }
+    await persistir(e);
+    return res.status(200).json({ expediente: conDespacho(e), meta });
+  }
+
+  if (accion === "correo") {
+    if (!correoConfigurado()) return res.status(400).json({ error: "El correo no está configurado (SMTP_USER y SMTP_PASS en Vercel)." });
+    const para = e.cliente && e.cliente.email;
+    if (!para) return res.status(400).json({ error: "El cliente no tiene correo electrónico." });
+    let m = null;
+    if (d.plantilla === "documentacion") m = listaDocumentos(e, limpio(d.nota, 2000));
+    else if (d.plantilla === "avance") m = avisoAvance(e);
+    if (!m) return res.status(400).json({ error: "No hay nada que enviar con esa plantilla en esta fase." });
+    if (m.pendientes === 0) return res.status(400).json({ error: "No hay documentos pendientes." });
+    await enviarCorreo({ remitente: "Avalium", para, asunto: m.asunto, html: m.html });
+    anotar(e, quien, `Correo al cliente: ${m.asunto}`, "email");
+    await persistir(e);
+    return res.status(200).json({ expediente: conDespacho(e), ok: true });
+  }
+
+  return res.status(400).json({ error: "Acción no reconocida: " + accion });
 }

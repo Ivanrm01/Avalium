@@ -175,6 +175,21 @@ export default async function handler(req, res) {
   const r = Calc.calcular(modo, entrada);
   if (!r.entrada.deuda) return res.status(400).json({ error: 'Introduce el importe de la deuda.' });
 
+  // Primero el aviso al despacho: si falla el informe al cliente, el contacto no se pierde.
+  let avisado = false;
+  try {
+    await enviar({
+      from: remitente('Calculadora Avalium'),
+      to: destinoInterno(),
+      replyTo: email,
+      subject: `🧮 Lead calculadora — ${fmt(r.entrada.deuda)} · ${modo === 'suspension' ? 'Suspensión' : 'Aplazamiento'}${telefono ? ' · con teléfono' : ''}`,
+      html: avisoInterno(r, { email, nombre, telefono, comercial }),
+    });
+    avisado = true;
+  } catch (e) {
+    console.error('Aviso interno no enviado:', e.message);
+  }
+
   try {
     await enviar({
       from: remitente('Avalium Consulting Group'),
@@ -185,21 +200,14 @@ export default async function handler(req, res) {
         : `Tu cálculo: garantía para aplazar ${fmt(r.entrada.deuda)}`,
       html: informeHtml(r, nombre),
     });
-    try {
-      await enviar({
-        from: remitente('Calculadora Avalium'),
-        to: destinoInterno(),
-        replyTo: email,
-        subject: `🧮 Lead calculadora — ${fmt(r.entrada.deuda)} · ${modo === 'suspension' ? 'Suspensión' : 'Aplazamiento'}${telefono ? ' · con teléfono' : ''}`,
-        html: avisoInterno(r, { email, nombre, telefono, comercial }),
-      });
-    } catch (e) {
-      console.error('Aviso interno no enviado:', e.message);
-    }
     return res.status(200).json({ ok: true });
   } catch (error) {
     console.error('Error enviando informe:', error);
-    return res.status(500).json({ error: 'No hemos podido enviar el informe ahora mismo.' });
+    return res.status(500).json({
+      error: avisado
+        ? 'Hemos recibido tu solicitud, pero no hemos podido enviarte el informe. Comprueba que el correo es correcto.'
+        : 'No hemos podido enviar el informe ahora mismo.',
+    });
   }
 }
 

@@ -10,6 +10,8 @@
  *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
  */
 
+import { usuariosDelPanel } from "./usuarios.js";
+
 function credenciales() {
   // Se recortan espacios y comillas: al pegar el valor en Vercel es fácil
   // arrastrar un salto de línea o unas comillas que rompen la dirección.
@@ -85,6 +87,78 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
  * socket que el servidor ya ha cerrado («other side closed»).
  */
 export async function comando(partes) {
+  await trasladoHecho();
+  return ejecutar(conPrefijo(partes));
+}
+
+/* ---------- traslado de lo guardado antes de tener prefijo ---------- */
+
+/*
+ * El 26-12-2026 la web funcionó unas horas con la base de datos conectada y sin
+ * prefijo. La primera vez se copia lo de Avalium a sus claves nuevas. No se borra
+ * nada de lo antiguo, porque puede haber datos de otra web al lado: de los
+ * expedientes solo se copian los que tienen la referencia de Avalium.
+ *
+ * Si la copia falla, falla también lo que se estuviera haciendo: seguir sin ella
+ * dejaría entrar solo con contraseña a quien ya tuviera los dos pasos.
+ */
+const MARCA_TRASLADO = PREFIJO + "trasladado";
+const REFERENCIA_AVALIUM = /^S2612(2[5-9]|3[01])-[0-9A-F]{5}$/;
+let traslado = null;
+
+function trasladoHecho() {
+  if (!traslado) traslado = trasladar().catch((e) => { traslado = null; throw e; });
+  return traslado;
+}
+
+const enPares = (r) => {
+  const out = [];
+  for (let i = 0; i + 1 < (r || []).length; i += 2) out.push([r[i], r[i + 1]]);
+  return out;
+};
+
+async function trasladar() {
+  if (await ejecutar(["GET", MARCA_TRASLADO])) return;
+
+  // Una clave con el mismo nombre y otro tipo de dato es de otra web: se deja estar.
+  const leer = async (...orden) => {
+    try { return await ejecutar(orden); } catch (e) {
+      if (/WRONGTYPE/.test(e.message)) return null;
+      throw e;
+    }
+  };
+  const copiarHash = async (k, sirve = () => true) => {
+    const campos = enPares(await leer("HGETALL", k)).filter(([c]) => sirve(c));
+    for (const [c, v] of campos) await ejecutar(["HSETNX", PREFIJO + k, c, v]);
+    return campos.map(([c]) => c);
+  };
+  const copiarRegistro = async (k) => {
+    for (const [dato, orden] of enPares(await leer("ZRANGE", k, "0", "-1", "WITHSCORES"))) {
+      await ejecutar(["ZADD", PREFIJO + k, String(orden), dato]);
+    }
+  };
+
+  await copiarRegistro("seg:accesos");
+  await copiarRegistro("cookies:consentimientos");
+  await copiarHash("cookies:textos");
+  for (const { usuario } of usuariosDelPanel()) {
+    const codigos = (await leer("SMEMBERS", "seg:recuperacion:" + usuario)) || [];
+    if (codigos.length) await ejecutar(["SADD", PREFIJO + "seg:recuperacion:" + usuario, ...codigos]);
+    await copiarHash("seg:cuenta:" + usuario);
+  }
+  for (const id of await copiarHash("lso:resumen", (c) => REFERENCIA_AVALIUM.test(c))) {
+    const expediente = await leer("GET", "lso:exp:" + id);
+    if (!expediente) continue;
+    await ejecutar(["SET", PREFIJO + "lso:exp:" + id, expediente, "NX"]);
+    await ejecutar(["ZADD", PREFIJO + "lso:indice", String(Date.parse(JSON.parse(expediente).creado) || Date.now()), id]);
+    await copiarHash("lso:escritos:" + id);
+  }
+  await ejecutar(["SET", MARCA_TRASLADO, new Date().toISOString()]);
+}
+
+/* ---------- envío a la base de datos ---------- */
+
+async function ejecutar(partes) {
   const { url, token } = credenciales();
   if (!url || !token) throw new Error("El almacén de expedientes no está configurado.");
   comprobarUrl(url);
@@ -98,7 +172,7 @@ export async function comando(partes) {
       respuesta = await fetch(url, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(conPrefijo(partes)),
+        body: JSON.stringify(partes),
         signal: AbortSignal.timeout(6000)
       });
     } catch (error) {
@@ -150,3 +224,27 @@ export async function contar(clave, segundos) {
 }
 
 export const olvidarContador = (clave) => comando(["DEL", "limite:" + clave]);
+
+/**
+ * Ejecuta una tarea con el expediente reservado: dos guardados a la vez se hacen
+ * uno detrás de otro y ninguno pisa al otro. La reserva caduca sola.
+ */
+export async function reservado(clave, tarea) {
+  const k = "cerrojo:" + clave;
+  const mia = Math.random().toString(36).slice(2) + Date.now();
+  let libre = false;
+  for (let i = 0; i < 25 && !libre; i++) {
+    if (i) await esperar(200);
+    libre = (await comando(["SET", k, mia, "NX", "EX", "60"])) === "OK";
+  }
+  if (!libre) throw new Error("Se está guardando otro cambio en este expediente. Inténtalo de nuevo en unos segundos.");
+  try {
+    return await tarea();
+  } finally {
+    try {
+      if ((await comando(["GET", k])) === mia) await comando(["DEL", k]);
+    } catch (e) {
+      console.error("Reserva no liberada (caduca sola):", e.message);
+    }
+  }
+}

@@ -83,9 +83,11 @@ export function crearRedis() {
     ZRANGE: ([k, a, b, ...op]) => {
       const e = de(k, "z");
       if (!e) return [];
-      let l = ordenada(e.valor).map(([m]) => m);
-      if (op.map((x) => String(x).toUpperCase()).includes("REV")) l = l.reverse();
-      return rango(l, a, b);
+      const o = op.map((x) => String(x).toUpperCase());
+      let l = ordenada(e.valor);
+      if (o.includes("REV")) l = l.reverse();
+      l = rango(l, a, b);
+      return o.includes("WITHSCORES") ? l.flatMap(([m, n]) => [m, String(n)]) : l.map(([m]) => m);
     },
     ZREVRANGEBYSCORE: ([k, max, min, ...op]) => {
       const e = de(k, "z");

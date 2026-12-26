@@ -5,7 +5,8 @@
  * Cron) y el botón «Resumen de hoy» del panel.
  */
 
-import { listarResumenes, leerVarios } from "./almacen.js";
+import { listarResumenes, leerVarios, leerExpediente } from "./almacen.js";
+import { reservado } from "../almacen.js";
 import { enviarCorreo, correoConfigurado } from "./correo.js";
 import { M, hoy, despachoPorDefecto, anotar, persistir, alDia } from "./comun.js";
 import { resumenDiario, listaDocumentos } from "./correos.js";
@@ -58,9 +59,14 @@ export async function prepararDiario({ enviar = false, recordar = false, siempre
         const m = listaDocumentos(e);
         if (!m.pendientes) continue;
         await enviarCorreo({ remitente: "Avalium", para: e.cliente.email, asunto: m.asunto, html: m.html });
-        e.recordatorios = { n: r.n + 1, ultimo: dia };
-        anotar(e, "Aviso automático", `Recordatorio de documentación n.º ${r.n + 1} enviado al cliente`, "email");
-        await persistir(e);
+        // Se vuelve a leer: alguien puede haberlo editado mientras salía el correo.
+        await reservado(e.id, async () => {
+          const actual = await leerExpediente(e.id);
+          if (!actual) return;
+          actual.recordatorios = { n: r.n + 1, ultimo: dia };
+          anotar(actual, "Aviso automático", `Recordatorio de documentación n.º ${r.n + 1} enviado al cliente`, "email");
+          await persistir(actual);
+        });
         recordatorios.push(e.cliente.nombre);
       } catch (err) {
         console.error("Recordatorio de documentación no enviado a", e.id, err.message);

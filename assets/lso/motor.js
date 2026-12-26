@@ -757,8 +757,16 @@
     const mitad = Math.max(0, principal - LIMITE_PUBLICO.integro) * 0.5;
     return round2(Math.min(integro + mitad, LIMITE_PUBLICO.maximo));
   }
-  function claveAcreedor(a) {
-    return (a.nif?.trim().toUpperCase() || a.nombre.trim().toUpperCase()).replace(/\s+/g, ' ');
+  // El límite es uno por administración, se escriba como se escriba su nombre o su
+  // NIF. Hacienda y Seguridad Social son una sola cada una; las demás se reconocen
+  // por el NIF o, si falta, por el nombre.
+  const soloLetras = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function claveAcreedor(a, todos = []) {
+    if (a.tipo === 'aeat') return 'AEAT';
+    if (a.tipo === 'tgss') return 'TGSS';
+    const nombre = soloLetras(a.nombre);
+    const mismo = todos.find((x) => x.tipo === a.tipo && x.nif && soloLetras(x.nombre) === nombre);
+    return soloLetras(a.nif) || (mismo && soloLetras(mismo.nif)) || nombre;
   }
   function calcularExoneracion(acreedores, opciones = {}) {
     const porClase = {
@@ -779,7 +787,7 @@
     for (const a of acreedores) {
       if (!esPublico(a) || a.noExonerable)
         continue;
-      const k = claveAcreedor(a);
+      const k = claveAcreedor(a, acreedores);
       const g = grupos.get(k) ?? { nombre: a.nombre, principal: 0, subordinado: 0, ids: [] };
       g.principal = round2(g.principal + a.principal);
       g.subordinado = round2(g.subordinado + (a.accesorios ?? 0));
@@ -824,18 +832,23 @@
             : undefined;
         return { acreedor: a, total, exonerable, noExonerable: round2(total - exonerable), motivo };
       }
-      const garantizado = a.garantia === 'hipoteca' || a.garantia === 'prenda' ? Math.min(a.importeGarantizado ?? 0, total) : 0;
+      // Sin el importe cubierto se toma la deuda entera como garantizada: es peor
+      // decir de más lo que se cancela que de menos.
+      const real = a.garantia === 'hipoteca' || a.garantia === 'prenda';
+      const faltaGarantia = real && (a.importeGarantizado === undefined || a.importeGarantizado === null);
+      const garantizado = real ? Math.min(a.importeGarantizado ?? total, total) : 0;
       if (garantizado > 0)
         sumar('garantia_real', garantizado);
       const resto = round2(total - garantizado);
       sumar('ordinario', a.principal - Math.min(garantizado, a.principal));
-      sumar('subordinado', a.accesorios ?? 0);
+      sumar('subordinado', round2(resto - Math.max(0, a.principal - garantizado)));
       return {
         acreedor: a,
         total,
         exonerable: resto,
         noExonerable: garantizado,
-        motivo: garantizado > 0 ? 'Parte cubierta por la garantía real (art. 489.1.8.º TRLC)' : undefined,
+        faltaGarantia,
+        motivo: faltaGarantia ? 'Falta indicar la parte cubierta por la garantía' : garantizado > 0 ? 'Parte cubierta por la garantía real (art. 489.1.8.º TRLC)' : undefined,
       };
     });
     const pasivo = round2(porAcreedor.reduce((s, c) => s + c.total, 0));

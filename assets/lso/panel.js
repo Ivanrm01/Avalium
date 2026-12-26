@@ -90,7 +90,7 @@
         if (S.sucio) throw new Error("la sesión ha caducado. Entra otra vez en otra pestaña (/admin) y vuelve a guardar aquí: no perderás los cambios");
         volverAEntrar();
       }
-      if (!r.ok) throw new Error(d.error || "el servidor respondió con HTTP " + r.status);
+      if (!r.ok) throw Object.assign(new Error(d.error || "el servidor respondió con HTTP " + r.status), { datos: d });
       return d;
     }));
   }
@@ -302,11 +302,19 @@
     $("n-crear").addEventListener("click", function () {
       if (!valor("n-nombre")) return mensaje("n-mensaje", "Indica al menos el nombre.", "error");
       this.disabled = true;
-      api({
-        accion: "crear",
+      const crear = (duplicar) => api({
+        accion: "crear", duplicar,
         cliente: { nombre: valor("n-nombre"), telefono: valor("n-telefono"), email: valor("n-email"), provincia: valor("n-provincia") },
         fuente: valor("n-fuente"), asignado: valor("n-asignado"), notas: valor("n-notas")
-      }).then((d) => cargarLista().then(() => ir(d.expediente.id)))
+      });
+      crear(false)
+        .catch((e) => {
+          const ya = e.datos && e.datos.existente;
+          if (!ya) throw e;
+          if (confirm(e.message + "\n\n¿Abrir ese expediente? Con «Cancelar» se crea uno nuevo aparte.")) return { expediente: { id: ya } };
+          return crear(true);
+        })
+        .then((d) => cargarLista().then(() => ir(d.expediente.id)))
         .catch((e) => { mensaje("n-mensaje", e.message, "error"); this.disabled = false; });
     });
   }
@@ -606,7 +614,9 @@
         bienes: JSON.parse(JSON.stringify(S.actual.bienes || [])),
         pagos: JSON.parse(JSON.stringify((S.actual.honorarios && S.actual.honorarios.pagos) || []))
       };
+      S.base = Object.assign({}, S.actual.versiones);
       pintarFicha();
+      S.inicial = instantanea();
     };
     if (S.actual && S.actual.id === id) return pintar();
     vista.innerHTML = '<p class="apunte">Abriendo el expediente…</p>';
@@ -618,12 +628,43 @@
     }).catch((e) => { vista.innerHTML = `<div class="mensaje error">${esc(e.message)}</div><p><a href="#contactos">Volver a contactos</a></p>`; });
   }
 
-  /** Aplica la respuesta del servidor tras guardar y vuelve a pintar. */
+  const RECOGER = { resumen: () => recogerResumen(), documentacion: () => recogerDocumentacion(), judicial: () => recogerJudicial(), acreedores: () => recogerAcreedores() };
+
+  /** Lo que hay en la pestaña recién abierta, para enviar después solo lo que cambie. */
+  function instantanea() {
+    try { return RECOGER[S.pestana] ? JSON.parse(JSON.stringify(RECOGER[S.pestana]())) : {}; } catch (er) { return {}; }
+  }
+
+  function soloCambios(ahora, antes) {
+    const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const out = {};
+    Object.keys(ahora).forEach((k) => {
+      if (igual(ahora[k], antes[k])) return;
+      if (k !== "cliente" || !antes.cliente) { out[k] = ahora[k]; return; }
+      out.cliente = {};
+      Object.keys(ahora.cliente).forEach((x) => { if (!igual(ahora.cliente[x], antes.cliente[x])) out.cliente[x] = ahora.cliente[x]; });
+    });
+    return out;
+  }
+
+  /**
+   * Aplica la respuesta del servidor y vuelve a pintar. Si quedan cambios sin
+   * guardar en la pestaña (p. ej. notas a medias al registrar una llamada), se
+   * conservan tal como estaban.
+   */
   function refrescar(d, texto) {
     S.actual = d.expediente;
-    marcarSucio(false);
     cargarLista().catch(() => {});
-    abrirFicha(S.actual.id, S.pestana);
+    if (S.sucio && $("contenido-ficha")) {
+      const contenido = $("contenido-ficha");
+      pintarFicha();
+      $("contenido-ficha").replaceWith(contenido);
+      marcarSucio(true);
+      if (texto) texto += " Tienes cambios sin guardar en esta pestaña.";
+    } else {
+      marcarSucio(false);
+      abrirFicha(S.actual.id, S.pestana);
+    }
     if (texto) setTimeout(() => mensaje("mensaje-ficha", texto), 0);
   }
 
@@ -689,7 +730,7 @@
     vista.querySelectorAll("[data-registro]").forEach((b) => b.addEventListener("click", () => abrirRegistro(b.getAttribute("data-registro"))));
     if ($("btn-lista-docs")) $("btn-lista-docs").addEventListener("click", enviarListaDocumentos);
     $("btn-guardar").addEventListener("click", guardarPestana);
-    $("btn-descartar").addEventListener("click", () => { marcarSucio(false); abrirFicha(e.id, S.pestana); });
+    $("btn-descartar").addEventListener("click", () => { marcarSucio(false); S.actual = null; abrirFicha(e.id, S.pestana); });
 
     const cont = $("contenido-ficha");
     ({ resumen: pestanaResumen, documentacion: pestanaDocumentacion, judicial: pestanaJudicial, acreedores: pestanaAcreedores, escritos: pestanaEscritos, historial: pestanaHistorial })[S.pestana](cont);
@@ -753,14 +794,14 @@
   }
 
   function guardarPestana() {
-    const recolectar = { resumen: recogerResumen, documentacion: recogerDocumentacion, judicial: recogerJudicial, acreedores: recogerAcreedores }[S.pestana];
+    const recolectar = RECOGER[S.pestana];
     if (!recolectar) return marcarSucio(false);
     let cambios;
-    try { cambios = recolectar(); } catch (er) { return mensaje("mensaje-ficha", er.message, "error"); }
+    try { cambios = soloCambios(recolectar(), S.inicial || {}); } catch (er) { return mensaje("mensaje-ficha", er.message, "error"); }
     const b = $("btn-guardar");
     b.disabled = true;
-    api({ accion: "actualizar", id: S.actual.id, cambios })
-      .then((d) => refrescar(d, "Cambios guardados."))
+    api({ accion: "actualizar", id: S.actual.id, cambios, base: S.base })
+      .then((d) => { marcarSucio(false); refrescar(d, "Cambios guardados."); })
       .catch((er) => { mensaje("mensaje-ficha", er.message, "error"); b.disabled = false; window.scrollTo(0, 0); });
   }
 
@@ -1021,9 +1062,9 @@
   ];
   const HITOS = [
     ["presentacion", "Presentación de la solicitud", "Fecha de presentación en LexNET."],
-    ["autoDeclaracion", "Auto de declaración de concurso", "Fecha de recepción en LexNET."],
+    ["autoDeclaracion", "Auto de declaración de concurso", "Fecha que figura en el auto, no la de recepción: es la que citan los escritos."],
     ["edictoBOE", "Publicación del edicto en el BOE", "Abre los 15 días de los acreedores (art. 37 ter.1 TRLC) y, después, los 10 para pedir la exoneración."],
-    ["liquidacion", "Apertura de la liquidación", ""],
+    ["liquidacion", "Apertura de la liquidación", "Fecha que figura en el auto."],
     ["trasladoConclusion", "Traslado de la solicitud de conclusión", "Recepción en LexNET. Indica también los días de audiencia."],
     ["oposicionRecepcion", "Oposición a la exoneración (recepción)", "Recepción en LexNET. Contestación en 10 días (art. 536.3 TRLC)."],
     ["requerimientoRecepcion", "Requerimiento del juzgado (recepción)", "Recepción en LexNET. Indica los días que concede."],
@@ -1074,7 +1115,7 @@
       </div>
       <div class="caja">
         <span class="rotulo">Fechas procesales</span>
-        <p class="apunte">De estas fechas salen los plazos y los avisos. En las notificaciones, indica el día de <b>recepción en LexNET</b>: se tienen por hechas al día siguiente (art. 151.2 LEC).</p>
+        <p class="apunte">De estas fechas salen los plazos y los avisos. En las que ponen «recepción», indica el día de <b>recepción en LexNET</b>: se tienen por hechas al día siguiente (art. 151.2 LEC).</p>
         <div class="rejilla">
           ${HITOS.map(([k, t, a]) => campo("h-", [k, t, "date"], h[k], a)).join("")}
           ${campo("h-", ["diasAudienciaConclusion", "Días de audiencia de la conclusión", "number"], h.diasAudienciaConclusion)}
@@ -1207,6 +1248,7 @@
     $("a-guardar").addEventListener("click", () => {
       const num = (k) => (valor("a-" + k) === "" ? undefined : Number(valor("a-" + k)));
       if (!valor("a-nombre")) return alert("Indica el nombre del acreedor.");
+      if (["hipoteca", "prenda"].includes(valor("a-garantia")) && num("importeGarantizado") === undefined) return alert("Indica la parte de la deuda que cubre la garantía (por ejemplo, el valor de la vivienda si es menor que la hipoteca). Es la parte que no se cancela.");
       if (!(num("principal") >= 0)) return alert("Indica el principal adeudado.");
       const nuevo = {
         id: a.id || nuevoId(), nombre: valor("a-nombre"), nif: valor("a-nif") || undefined, tipo: valor("a-tipo"),
@@ -1495,7 +1537,8 @@
     const estado = valor("ed-estado");
     const cuerpo = {
       accion: "guardarEscrito", id: ed.id, clave: ed.clave, tipo: ed.tipo, refId: ed.refId, titulo: ed.titulo,
-      contenido: $("e-texto").value, estado, presentadoEn: valor("ed-fecha"), justificante: valor("ed-justificante")
+      contenido: $("e-texto").value, estado, presentadoEn: valor("ed-fecha"), justificante: valor("ed-justificante"),
+      base: (ed.meta && ed.meta.actualizado) || ""
     };
     if (estado === "presentado" && !cuerpo.justificante && !confirm("¿Marcar como presentado sin el número de justificante de LexNET?")) return;
     ["ed-guardar", "ed-guardar-2"].forEach((k) => { if ($(k)) $(k).disabled = true; });

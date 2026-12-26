@@ -17,9 +17,9 @@
  */
 
 import {
-  almacenDisponible, expedientePorTelefono, recordarTelefono, leerExpediente, siguienteTurno
+  almacenDisponible, expedientePorTelefono, leerExpediente, soloDigitos, siguienteTurno
 } from "./_lib/lso/almacen.js";
-import { contar } from "./_lib/almacen.js";
+import { contar, reservado } from "./_lib/almacen.js";
 import { emailValido, telefonoValido, limiteSuperado, leerCuerpo } from "./_lib/mail.js";
 import { enviarCorreo, correoConfigurado } from "./_lib/lso/correo.js";
 import { M, limpio, nuevoExpediente, origenDe, persistir, responsables, tarifas, anotar } from "./_lib/lso/comun.js";
@@ -116,77 +116,89 @@ export default async function handler(req, res) {
     let repetido = false;
     let guardado = false;
 
-    if (almacenDisponible()) {
+    const guardar = async (previoId) => {
+      if (almacenDisponible()) {
+        try {
+          // ¿Ya lo teníamos? Si sigue en captación, se actualiza en lugar de duplicar.
+          const previo = previoId ? await leerExpediente(previoId) : null;
+          if (previo && M.FASES_CAPTACION.includes(previo.fase)) {
+            // El nombre y el correo guardados no se pisan: si han cambiado, se anota
+            // y lo confirma quien llame.
+            if (email && previo.cliente.email && email.toLowerCase() !== previo.cliente.email.toLowerCase()) {
+              anotar(previo, "Web", `Ahora indica otro correo: ${email}. Confirmar por teléfono antes de cambiarlo`, "sistema");
+            }
+            if (nombre.toLowerCase() !== String(previo.cliente.nombre).toLowerCase()) {
+              anotar(previo, "Web", `Ahora indica otro nombre: ${nombre}`, "sistema");
+            }
+            // Si el correo no coincide puede ser otra persona: su test y sus importes no
+            // sustituyen a los guardados. Quedan anotados en el historial.
+            const mismoCorreo = !previo.cliente.email ||
+              (email && email.toLowerCase() === previo.cliente.email.toLowerCase());
+            const actualizar = mismoCorreo || !previo.respuestas;
+            previo.cliente = Object.assign({}, previo.cliente, {
+              email: previo.cliente.email || cliente.email,
+              provincia: cliente.provincia || previo.cliente.provincia,
+              canal: cliente.canal,
+              franja: cliente.franja,
+              observaciones: [previo.cliente.observaciones, cliente.observaciones].filter(Boolean).join("\n—\n").slice(0, 3000)
+            });
+            if (respuestas && actualizar) {
+              previo.respuestas = respuestas;
+              previo.resultado = M.evaluar(respuestas, tarifas());
+            }
+            if (calculadora && actualizar) previo.calculadora = calculadora;
+            if (urgente) previo.urgente = urgente;
+            if (actualizar) previo.consentimiento = consentimiento;
+            anotar(previo, "Web", urgente && !respuestas
+              ? `Ha vuelto a escribir por la vía urgente: ${urgente.texto}`
+              : `Ha vuelto a hacer el test: ${envio.resultado ? envio.resultado.titulo.toLowerCase() + " · " + envio.resultado.viaTitulo : "sin resultado"}` +
+                (calculadora ? ` · declara ${M.euros(calculadora.total)}` : "") +
+                (actualizar ? "" : ". No se han cambiado los datos guardados porque el correo no coincide"), "sistema");
+            expediente = previo;
+            repetido = true;
+          } else if (previo && M.FASES_CLIENTE.includes(previo.fase)) {
+            // Ya es cliente: no se abre otro expediente ni se tocan sus datos.
+            anotar(previo, "Web", (urgente ? `Ha escrito por la vía urgente (${urgente.texto})` : "Ha vuelto a hacer el test desde la web") +
+              (cliente.observaciones ? `. Nos dice: ${cliente.observaciones}` : ""), "sistema");
+            expediente = previo;
+            repetido = true;
+          }
+        } catch (e) {
+          console.error("No se pudo comprobar si el contacto ya existía:", e.message);
+        }
+      }
+
+      if (repetido) anotar(expediente, "Web", `Referencia del nuevo envío: ${envio.id}`, "sistema");
+
+      if (!expediente) {
+        try {
+          if (almacenDisponible()) envio.asignado = await siguienteTurno(responsables());
+        } catch (e) {
+          console.error("Reparto por turnos no disponible:", e.message);
+        }
+        expediente = envio;
+      }
+
       try {
-        // ¿Ya lo teníamos? Si sigue en captación, se actualiza en lugar de duplicar.
-        const previoId = await expedientePorTelefono(telefono);
-        const previo = previoId ? await leerExpediente(previoId) : null;
-        if (previo && M.FASES_CAPTACION.includes(previo.fase)) {
-          // El nombre y el correo guardados no se pisan: si han cambiado, se anota
-          // y lo confirma quien llame.
-          if (email && previo.cliente.email && email.toLowerCase() !== previo.cliente.email.toLowerCase()) {
-            anotar(previo, "Web", `Ahora indica otro correo: ${email}. Confirmar por teléfono antes de cambiarlo`, "sistema");
-          }
-          if (nombre.toLowerCase() !== String(previo.cliente.nombre).toLowerCase()) {
-            anotar(previo, "Web", `Ahora indica otro nombre: ${nombre}`, "sistema");
-          }
-          // Si el correo no coincide puede ser otra persona: su test y sus importes no
-          // sustituyen a los guardados. Quedan anotados en el historial.
-          const mismoCorreo = !previo.cliente.email ||
-            (email && email.toLowerCase() === previo.cliente.email.toLowerCase());
-          const actualizar = mismoCorreo || !previo.respuestas;
-          previo.cliente = Object.assign({}, previo.cliente, {
-            email: previo.cliente.email || cliente.email,
-            provincia: cliente.provincia || previo.cliente.provincia,
-            canal: cliente.canal,
-            franja: cliente.franja,
-            observaciones: [previo.cliente.observaciones, cliente.observaciones].filter(Boolean).join("\n—\n").slice(0, 3000)
-          });
-          if (respuestas && actualizar) {
-            previo.respuestas = respuestas;
-            previo.resultado = M.evaluar(respuestas, tarifas());
-          }
-          if (calculadora && actualizar) previo.calculadora = calculadora;
-          if (urgente) previo.urgente = urgente;
-          if (actualizar) previo.consentimiento = consentimiento;
-          anotar(previo, "Web", urgente && !respuestas
-            ? `Ha vuelto a escribir por la vía urgente: ${urgente.texto}`
-            : `Ha vuelto a hacer el test: ${envio.resultado ? envio.resultado.titulo.toLowerCase() + " · " + envio.resultado.viaTitulo : "sin resultado"}` +
-              (calculadora ? ` · declara ${M.euros(calculadora.total)}` : "") +
-              (actualizar ? "" : ". No se han cambiado los datos guardados porque el correo no coincide"), "sistema");
-          expediente = previo;
-          repetido = true;
-        } else if (previo && M.FASES_CLIENTE.includes(previo.fase)) {
-          // Ya es cliente: no se abre otro expediente ni se tocan sus datos.
-          anotar(previo, "Web", (urgente ? `Ha escrito por la vía urgente (${urgente.texto})` : "Ha vuelto a hacer el test desde la web") +
-            (cliente.observaciones ? `. Nos dice: ${cliente.observaciones}` : ""), "sistema");
-          expediente = previo;
-          repetido = true;
+        if (almacenDisponible()) {
+          await persistir(expediente);
+          guardado = true;
         }
       } catch (e) {
-        console.error("No se pudo comprobar si el contacto ya existía:", e.message);
+        console.error("No se pudo guardar el expediente:", e.message);
       }
-    }
-
-    if (repetido) anotar(expediente, "Web", `Referencia del nuevo envío: ${envio.id}`, "sistema");
-
-    if (!expediente) {
-      try {
-        if (almacenDisponible()) envio.asignado = await siguienteTurno(responsables());
-      } catch (e) {
-        console.error("Reparto por turnos no disponible:", e.message);
-      }
-      expediente = envio;
-    }
-
+    };
     try {
-      if (almacenDisponible()) {
-        await persistir(expediente);
-        await recordarTelefono(telefono, expediente.id);
-        guardado = true;
-      }
+      // Reservado por teléfono: dos envíos seguidos no abren dos expedientes.
+      if (!almacenDisponible()) await guardar(null);
+      else await reservado("tel:" + soloDigitos(telefono), async () => {
+        const previoId = await expedientePorTelefono(telefono);
+        return previoId ? reservado(previoId, () => guardar(previoId)) : guardar(null);
+      });
     } catch (e) {
-      console.error("No se pudo guardar el expediente:", e.message);
+      // Aunque no se pueda guardar, el contacto llega al despacho por correo.
+      console.error("No se pudo guardar el envío:", e.message);
+      if (!expediente) expediente = envio;
     }
 
     let avisado = false;

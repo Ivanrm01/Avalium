@@ -462,7 +462,7 @@
       '|---|---|---|---|---|',
       ...ordenAlfabetico(ctx.acreedores).map((a) => {
         const c = ctx.calculo.porAcreedor.find((x) => x.acreedor.id === a.id);
-        return `| ${a.nombre}${a.nif ? ` (${a.nif})` : ''} — ${a.concepto} | ${euros(c.total)} | ${euros(c.exonerable)} | ${euros(c.noExonerable)} | ${c.motivo ?? '—'} |`;
+        return `| ${a.nombre}${a.nif ? ` (${a.nif})` : ''} — ${a.concepto} | ${euros(c.total)} | ${euros(c.exonerable)} | ${euros(c.noExonerable)} | ${c.faltaGarantia ? hueco(c.motivo) : c.motivo ?? '—'} |`;
       }),
       `| **Total** | **${euros(ctx.calculo.pasivo)}** | **${euros(ctx.calculo.exonerable)}** | **${euros(ctx.calculo.noExonerable)}** | |`,
     ];
@@ -648,7 +648,7 @@
     const proc = a?.procedimiento;
     const h = ctx.exp.hitos;
     const embargoIngresos = proc ? /n[óo]mina|salario|pensi[óo]n|sueldo|retenci/i.test(proc.estado) : false;
-    return lineas(`## AL ${proc ? proc.organo.toUpperCase() : hueco('ÓRGANO DE LA EJECUCIÓN')}`, `**${proc?.autos ?? hueco('Procedimiento de ejecución n.º …/…')}**`, '', comparecencia(ctx, 'según acredito con la copia del poder que acompaño'), '', `Que ${representado(ctx)} es parte ejecutada en el presente procedimiento, seguido a instancia de ${a?.nombre ?? hueco('ejecutante')}, y por medio del presente escrito **COMUNICO LA DECLARACIÓN DE CONCURSO E INTERESO LA SUSPENSIÓN DE LA EJECUCIÓN**, con base en las siguientes`, '# ALEGACIONES', `## PRIMERA.- ${Representado(ctx)} ha sido ${g(ctx, 'declarado', 'declarada')} en concurso de acreedores.`, `Por auto de ${fechaLarga(h.autoDeclaracion, 'fecha del auto de declaración')}, dictado por el Tribunal de Instancia de ${sedeNombre(ctx)}, Sección de lo Mercantil, Plaza n.º ${dato(ctx.exp.plaza, 'n.º')}, en el ${dato(ctx.exp.autos, 'n.º de autos del concurso')}, se declaró el concurso de acreedores de ${representado(ctx)} (documento n.º 1).`, `## SEGUNDA.- Desde la declaración de concurso, la presente ejecución queda en suspenso (art. 143.1 TRLC).`, 'Conforme al artículo 143.1 TRLC, desde la fecha de declaración del concurso quedan en suspenso las actuaciones y los procedimientos de ejecución contra los bienes y derechos de la masa activa, y son nulas las actuaciones que se practiquen desde esa fecha.', '', 'Por lo expuesto,', `**SUPLICO** que tenga por comunicada la declaración de concurso de ${nombreCompleto(ctx)} y acuerde la suspensión de la presente ejecución${embargoIngresos ? `, ordenando el cese inmediato de las retenciones sobre los ingresos de ${representado(ctx)}` : ''}, dejando sin efecto las actuaciones practicadas desde la fecha de declaración del concurso y acordando que las cantidades retenidas con posterioridad a esa fecha ${hueco(`se reintegren a ${representado(ctx)} / se pongan a disposición del juez del concurso`)}.`, firma(ctx));
+    return lineas(`## AL ${proc?.organo ? proc.organo.toUpperCase() : hueco('ÓRGANO DE LA EJECUCIÓN')}`, `**${proc?.autos || hueco('Procedimiento de ejecución n.º …/…')}**`, '', comparecencia(ctx, 'según acredito con la copia del poder que acompaño'), '', `Que ${representado(ctx)} es parte ejecutada en el presente procedimiento, seguido a instancia de ${a?.nombre ?? hueco('ejecutante')}, y por medio del presente escrito **COMUNICO LA DECLARACIÓN DE CONCURSO E INTERESO LA SUSPENSIÓN DE LA EJECUCIÓN**, con base en las siguientes`, '# ALEGACIONES', `## PRIMERA.- ${Representado(ctx)} ha sido ${g(ctx, 'declarado', 'declarada')} en concurso de acreedores.`, `Por auto de ${fechaLarga(h.autoDeclaracion, 'fecha del auto de declaración')}, dictado por el Tribunal de Instancia de ${sedeNombre(ctx)}, Sección de lo Mercantil, Plaza n.º ${dato(ctx.exp.plaza, 'n.º')}, en el ${dato(ctx.exp.autos, 'n.º de autos del concurso')}, se declaró el concurso de acreedores de ${representado(ctx)} (documento n.º 1).`, `## SEGUNDA.- Desde la declaración de concurso, la presente ejecución queda en suspenso (art. 143.1 TRLC).`, 'Conforme al artículo 143.1 TRLC, desde la fecha de declaración del concurso quedan en suspenso las actuaciones y los procedimientos de ejecución contra los bienes y derechos de la masa activa, y son nulas las actuaciones que se practiquen desde esa fecha.', '', 'Por lo expuesto,', `**SUPLICO** que tenga por comunicada la declaración de concurso de ${nombreCompleto(ctx)} y acuerde la suspensión de la presente ejecución${embargoIngresos ? `, ordenando el cese inmediato de las retenciones sobre los ingresos de ${representado(ctx)}` : ''}, dejando sin efecto las actuaciones practicadas desde la fecha de declaración del concurso y acordando que las cantidades retenidas con posterioridad a esa fecha ${hueco(`se reintegren a ${representado(ctx)} / se pongan a disposición del juez del concurso`)}.`, firma(ctx));
   }
   // ---------------------------------------------------------------------------
   // 11. Exoneración definitiva tras el plan de pagos
@@ -774,6 +774,7 @@
     },
     {
       tipo: 'requerimiento',
+      recepcion: 'requerimientoRecepcion',
       nombre: 'Cumplimiento de requerimiento',
       corto: 'Requerimiento',
       base: 'Requerimiento del Tribunal',
@@ -836,6 +837,7 @@
     },
     {
       tipo: 'contestacion_oposicion',
+      recepcion: 'oposicionRecepcion',
       nombre: 'Contestación a la oposición a la exoneración (incidente concursal)',
       corto: 'Contestación a la oposición',
       base: 'Arts. 502 y 536.3 TRLC',
@@ -879,6 +881,27 @@
   const claveEscrito = (tipo, refId) => (refId ? tipo + '|' + refId : tipo);
 
   /**
+   * Un juzgado puede requerir varias veces, y puede haber varias oposiciones. Si el
+   * último escrito ya está presentado y llega una notificación posterior, se abre
+   * otro con su propio plazo; el presentado se conserva tal cual.
+   */
+  function notificaciones(def, ctx, propios) {
+    const recibido = ctx.exp.hitos[def.recepcion];
+    const etiqueta = (f) => (f ? `recibido el ${fechaCorta(f)}` : undefined);
+    const previos = Object.keys(propios)
+      .filter((k) => k === def.tipo || k.startsWith(def.tipo + '|'))
+      .map((k) => ({ clave: k, refId: k.split('|')[1], m: propios[k], de: propios[k].plazoOrigen || k.split('|')[1] || propios[k].presentadoEn || '' }))
+      .sort((a, b) => (a.de < b.de ? -1 : 1));
+    if (!previos.length) return [{ refId: undefined, etiqueta: undefined }];
+    const abierto = previos.find((p) => p.m.estado !== 'presentado');
+    const ultimo = abierto || previos[previos.length - 1];
+    const nuevo = !abierto && recibido > ultimo.de;
+    return previos
+      .map((p) => ({ refId: p.refId, etiqueta: previos.length > 1 || nuevo ? etiqueta(p === abierto ? recibido : p.de) : undefined, archivado: nuevo || p !== ultimo }))
+      .concat(nuevo ? [{ refId: recibido, etiqueta: etiqueta(recibido) }] : []);
+  }
+
+  /**
    * Escritos que tocan en el expediente, con su estado, si se pueden redactar ya
    * y el plazo para presentarlos. e.escritos guarda los datos de cada borrador
    * (sin el texto, que va aparte).
@@ -892,9 +915,9 @@
     for (const def of CATALOGO) {
       if (!def.aplica(ctx))
         continue;
-      const instancias = def.repetir ? def.repetir(ctx) : [{ refId: undefined, etiqueta: undefined }];
+      const instancias = def.recepcion ? notificaciones(def, ctx, propios) : def.repetir ? def.repetir(ctx) : [{ refId: undefined, etiqueta: undefined }];
       for (const inst of instancias) {
-        const plazo = def.plazo?.(ctx) ?? null;
+        const plazo = inst.archivado ? null : def.plazo?.(ctx) ?? null;
         let abreEl;
         if (def.tipo === 'exoneracion_sin_masa' && plazo)
           abreEl = plazo.inicio;
@@ -920,7 +943,7 @@
     const ctx = crearContexto(e, ahora);
     const inst = def.repetir?.(ctx).find((x) => x.refId === refId);
     return {
-      titulo: inst ? `${def.corto} · ${inst.etiqueta}` : def.nombre,
+      titulo: inst ? `${def.corto} · ${inst.etiqueta}` : def.recepcion && refId ? `${def.nombre} (recibido el ${fechaCorta(refId)})` : def.nombre,
       contenido: def.generar(ctx, refId),
       notas: def.notas(ctx),
     };
