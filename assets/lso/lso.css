@@ -69,7 +69,8 @@
 .importe { position: relative; }
 .importe input { padding-right: 2.2rem !important; font-family: var(--mono) !important; font-size: 1.05rem !important; text-align: right; font-variant-numeric: tabular-nums; }
 .importe span { position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); font-family: var(--mono); color: var(--tinta-media); pointer-events: none; }
-.calc-resultado { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--linea); }
+.calc-mini { display: none; }
+.calc-resultado { scroll-margin-top: 110px; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--linea); }
 .calc-vacio { font-size: 0.9375rem; color: var(--tinta-media); margin: 0; }
 .calc-ejemplo { font-size: 0.8125rem; color: var(--tinta-media); margin: 0.5rem 0 0; font-style: italic; }
 .calc-rotulo { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.04em; font-weight: 600; color: var(--tinta-media); }
@@ -138,7 +139,7 @@
 .tabla-calculo th, .tabla-calculo td { border-bottom: 1px solid var(--linea); padding: 0.65rem 0.75rem; text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-calculo th:first-child, .tabla-calculo td:first-child { text-align: left; }
 .tabla-calculo th { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.04em; font-weight: 600; color: var(--tinta-media); font-weight: 500; }
-.tabla-calculo td { font-family: var(--mono); }
+.tabla-calculo td { font-family: var(--mono); white-space: nowrap; }
 .tabla-calculo td:first-child { font-family: var(--texto); }
 .envoltura-tabla { overflow-x: auto; }
 
@@ -210,6 +211,7 @@
 
 .contacto-test { margin-top: 2rem; }
 .contacto-test .campo-doble + .campo, .contacto-test .campo + .campo, .contacto-test .campo + .campo-doble, .contacto-test .campo-doble + .campo-doble { margin-top: 1.1rem; }
+.contacto-test .campo-doble > .campo + .campo { margin-top: 0; }
 .contacto-test .campo textarea { min-height: 96px; }
 .elige { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .elige button {
@@ -274,7 +276,7 @@
 /* ---------- problema ---------- */
 .bloques-problema { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-top: 2rem; }
 .bloques-problema article { border-top: 3px solid var(--tinta); padding-top: 1rem; }
-.bloques-problema h2 { font-size: 1.125rem; margin: 0 0 0.5rem; }
+.bloques-problema h2, .bloques-problema h3 { font-size: 1.125rem; margin: 0 0 0.5rem; }
 .bloques-problema p { font-size: 0.9375rem; color: var(--tinta-media); margin: 0; }
 .claves { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.75rem; list-style: none; padding: 0; }
 .claves li { font-family: var(--mono); font-size: 0.75rem; border: 1px solid var(--linea-fuerte); padding: 0.4rem 0.65rem; background: var(--blanco); }
@@ -310,5 +312,56 @@
   .test { min-height: 0; }
   .semaforo li { grid-template-columns: 1fr; gap: 0.2rem; }
   .portada-lso .acciones .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 900px) {
+  /* Resumen que acompaña mientras se rellena la calculadora completa */
+  .calc-mini { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 0.4rem; position: sticky; z-index: 5; bottom: calc(78px + env(safe-area-inset-bottom)); padding: 0.6rem 0.5rem; background: #fff; border: 2px solid var(--tinta); color: var(--navy); font-size: clamp(0.8rem, 3.6vw, 0.9rem); box-shadow: 0 6px 20px rgba(10, 31, 51, 0.16); }
+  .calculadora-completa input { scroll-margin-block: 120px 150px; }
+  #test-lso { scroll-margin-top: 100px; }
+  .calc-mini b { font-size: 1.15rem; color: var(--terracotta-deep); font-variant-numeric: tabular-nums; }
+  /* Mientras se escribe, la barra fija no tapa los campos */
+  body:has(.lso form :focus, .calc-tarjeta :focus, .calculadora-completa :focus) .mobile-cta-bar { display: none; }
+  body:has(.calculadora-completa :focus) .calc-mini { bottom: calc(10px + env(safe-area-inset-bottom)); }
+
+  /* Zonas táctiles de 44 px */
+  .lso .consentimiento { grid-template-columns: 24px 1fr; font-size: 0.9375rem; padding: 0.4rem 0; }
+  .lso .consentimiento input { width: 24px; height: 24px; margin: 0; }
+  .enlace-atras { min-height: 44px; padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.9375rem; }
+  .informe-detalle summary { min-height: 44px; padding: 0.7rem 0; font-size: 0.9375rem; }
+  .otra-via a, .calc-detalle { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0; }
+  .calc-detalle { font-size: 0.9375rem; margin-top: 0.4rem; }
+
+  /* Textos pequeños, legibles */
+  .campo-importe small, .calc-letra, .nota-legal, .calc-nota, .calc-ejemplo, .calc-lineas small, .semaforo small, .opcion small, .envio span { font-size: 0.875rem; }
+  .test-cabeza, .claves li { font-size: 0.8125rem; }
+}
+@media (max-width: 640px) {
+  /* Menos hueco entre bloques y recuadros más anchos */
+  .lso .seccion { padding-block: 2.75rem; }
+  .portada-lso { padding-block: 1.75rem 2.25rem; }
+  .portada-lso .lede { margin-top: 1rem; }
+  .portada-rejilla-lso { row-gap: 1.5rem; }
+  .lso .formulario { padding: 1.25rem 1rem; margin-top: 1.5rem; }
+  .dos-caminos { margin-top: 1.5rem; }
+  .dos-caminos article, .dos-caminos article + article { padding: 1.15rem 0; }
+  .dos-caminos p { margin: 0.4rem 0 0.75rem; }
+  .situaciones, .cancela, .vias, .bloques-problema { margin-top: 1.25rem; }
+  .situaciones a { padding: 0.9rem 1rem; }
+  .cancela > div, .vias article { padding: 1rem; }
+  .vias { gap: 0.6rem; }
+  .vias h3 { margin: 0.15rem 0 0.25rem; }
+  .pasos-lso { margin-top: 1.5rem; gap: 1.1rem; }
+  .pasos-lso li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); border-top-width: 1px; padding-top: 0.9rem; }
+  .pasos-lso li::before { grid-row: span 2; padding-top: 0.15rem; }
+  .pasos-lso h3 { margin: 0 0 0.25rem; }
+  /* «Pregunta 1 de 11» ya lo dice: el número repetido sobra */
+  .test .paso-numero { display: none; }
+  .test-barra { margin-bottom: 1.1rem; }
+  .paso-cabecera { margin-bottom: 1rem; }
+  .test-pie { margin-top: 1rem; }
+  .test-pie .btn { flex: 1; justify-content: center; }
+  .envio .btn { width: 100%; justify-content: center; text-align: center; }
+  .calculadora-completa { gap: 1rem; }
+  .tabla-calculo th, .tabla-calculo td { padding-inline: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lso * { transition: none !important; } }

@@ -149,23 +149,43 @@
           '<div class="campo-doble">' + campoImporte("hipoteca", "cc-") + campoImporte("valorVivienda", "cc-") + "</div>" + campoImporte("alimentos", "cc-") + "</fieldset>" +
         '<fieldset class="calc-grupo"><legend>Embargos</legend>' + campoImporte("embargoMensual", "cc-") + "</fieldset>"
       : campoImporte("privadas", "cr-", "Bancos, tarjetas y financieras") + campoImporte("hacienda", "cr-", "Hacienda") + campoImporte("tgss", "cr-", "Seguridad Social");
-    raizCalc.innerHTML = '<div class="calc-campos">' + campos + "</div>" + '<div class="calc-resultado" aria-live="polite"></div>' +
+    raizCalc.innerHTML = '<div class="calc-campos">' + campos + "</div>" +
+      (completo ? '<a class="calc-mini oculto" href="#cc-resultado"></a>' : "") +
+      '<div class="calc-resultado"' + (completo ? ' id="cc-resultado"' : "") + ' aria-live="polite"></div>' +
       (completo ? "" : '<a class="calc-detalle" href="/ley-segunda-oportunidad/calculadora">Cálculo detallado: recargos, hipoteca y embargos →</a>');
     var salida = raizCalc.querySelector(".calc-resultado");
-    pintarResultadoCalculo(salida, completo);
+    var mini = raizCalc.querySelector(".calc-mini");
+    // En el móvil el resultado queda debajo de todos los campos: este resumen
+    // acompaña abajo mientras se escribe y lleva al detalle.
+    function pintar() {
+      pintarResultadoCalculo(salida, completo);
+      if (!mini) return;
+      var e = estimacion();
+      mini.classList.toggle("oculto", !e.total);
+      mini.innerHTML = "<span>Podrías cancelar</span> <b>" + euros(e.cancelable) + "</b> <span>de " + euros(e.total) + "</span>";
+    }
+    pintar();
     raizCalc.addEventListener("input", function (ev) {
       var id = ev.target.getAttribute("data-importe");
       if (!id) return;
       datosCalculo[id] = ev.target.value;
       guardar("sessionStorage", CLAVE_CALCULO, datosCalculo);
-      pintarResultadoCalculo(salida, completo);
+      pintar();
       calculadoras.forEach(function (x) { if (x.raiz !== raizCalc) x.sincronizar(); });
     });
     raizCalc.addEventListener("focusout", function (ev) {
       var id = ev.target.getAttribute("data-importe");
       if (id && ev.target.value) ev.target.value = formatear(ev.target.value);
     });
+    // Sin esto, al tocar el resumen cambiaba el foco, se movía y el toque se perdía.
+    if (mini) mini.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
     raizCalc.addEventListener("click", function (ev) {
+      if (ev.target.closest(".calc-mini")) {
+        ev.preventDefault();
+        if (document.activeElement) document.activeElement.blur();
+        salida.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       if (!ev.target.closest("[data-precargar]")) return;
       evento("lso_calculadora", {});
       precargarTest();
@@ -176,7 +196,7 @@
         Array.prototype.forEach.call(raizCalc.querySelectorAll("[data-importe]"), function (inp) {
           if (document.activeElement !== inp) inp.value = datosCalculo[inp.getAttribute("data-importe")] ? formatear(datosCalculo[inp.getAttribute("data-importe")]) : "";
         });
-        pintarResultadoCalculo(salida, completo);
+        pintar();
       }
     });
   }
@@ -191,7 +211,8 @@
     guardar("sessionStorage", "avalium_lso_test", { respuestas: r, indice: indice === -1 ? 0 : indice });
     if (window.TestLSO) {
       window.TestLSO.recargar();
-      var t = document.getElementById("test");
+      // En el móvil se va directo a la pregunta, sin repetir la presentación.
+      var t = document.getElementById(window.innerWidth <= 640 ? "test-lso" : "test");
       if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
       location.href = "/ley-segunda-oportunidad#test";
@@ -205,8 +226,8 @@
   /* Vía urgente: embargo, demanda o subasta                             */
   /* ================================================================== */
 
-  var URGENCIAS = [["embargo", "Me embargan la nómina, la pensión o la cuenta"], ["demanda", "Tengo una demanda, un monitorio o una carta del juzgado"],
-    ["subasta", "Van a subastar mi vivienda o hay un desahucio"], ["otra", "Otra urgencia"]];
+  var URGENCIAS = [["embargo", "Me están embargando"], ["demanda", "Demanda o monitorio"],
+    ["subasta", "Subasta o desahucio"], ["otra", "Otra urgencia"]];
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-urgente]"), function (caja, n) {
     var p = "ur" + n + "-";
@@ -298,7 +319,7 @@
     h.setAttribute("tabindex", "-1");
     try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); }
     var arriba = raiz.getBoundingClientRect().top;
-    if (arriba < 60 || arriba > window.innerHeight * 0.5) {
+    if (arriba < 60 || arriba > (window.innerWidth <= 640 ? 160 : window.innerHeight * 0.5)) {
       window.scrollTo({ top: window.scrollY + arriba - 100, behavior: "smooth" });
     }
   }
