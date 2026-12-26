@@ -32,7 +32,7 @@ related:
 1. **Tasación del inmueble.** En suspensiones tiene que hacerla una sociedad o profesional inscrito en el registro oficial de tasadores; en aplazamientos y fraccionamientos el inscrito es preferente, pero desde la [Instrucción 1/2026](/blog/la-aeat-flexibiliza-la-tasacion-de-inmuebles-aportados-como-garantia-en-aplazamientos-y-fraccionamientos) vale un perito con titulación suficiente.
 2. **Aranceles notariales** : tabla regulada según importe garantizado.
 3. **Aranceles del Registro de la Propiedad** : tabla regulada según importe.
-4. **AJD (Actos Jurídicos Documentados).**
+4. **AJD (Actos Jurídicos Documentados)**: en principio, exento, aunque algunas comunidades autónomas [todavía lo liquidan](/blog/hipoteca-unilateral-a-favor-de-la-aeat-que-es-y-como-funciona#cuanto-cuesta-y-como-tributa).
 5. **Gestoría** para coordinación documental y trámite registral.
 6. **Honorarios profesionales** de Avalium (o despacho equivalente) para diseño jurídico y coordinación AEAT.
 
@@ -43,7 +43,7 @@ related:
 * Tasación: 2.500 - 4.500 €
 * Notaría: 500 - 1.000 €
 * Registro: 250 - 500 €
-* AJD: Exento
+* AJD: exento, en principio
 * Gestoría + honorarios: 500 - 2.500 €
 * **Total estimado: 3.750 - 8.500 €** 
 
