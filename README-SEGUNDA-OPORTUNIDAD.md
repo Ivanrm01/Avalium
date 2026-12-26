@@ -36,7 +36,7 @@ Cada vez que cambie el sistema de acceso habrá que volver a entrar en el panel.
 - **Límite de intentos:** 8 por conexión cada 15 minutos y 20 por cuenta cada hora.
 - **Accesos:** se guardan 12 meses. **Consentimientos de cookies:** 4 años; se descargan en CSV.
 - **Altas, bajas y contraseñas:** en Vercel, con `ADMIN_USUARIOS`. Usa contraseñas largas y distintas. Si cambias el nombre de usuario de alguien, tendrá que activar de nuevo los dos pasos.
-- **Si alguien pierde el móvil y los códigos:** otra persona entra en *Seguridad* → *Personas con acceso* → *Quitar dos pasos*. Si no hay nadie más, borra la clave `avalium:seg:cuenta:USUARIO` en el explorador de datos de Upstash.
+- **Si alguien pierde el móvil y los códigos:** otra persona entra en *Seguridad* → *Personas con acceso* → *Quitar dos pasos*, y lo confirma con su propia contraseña y su código. Si no hay nadie más, borra la clave `avalium:seg:cuenta:USUARIO` en el explorador de datos de Upstash.
 - El editor del blog pide además entrar con GitHub: activa también allí la verificación en dos pasos.
 
 ## 2. Dónde está cada cosa

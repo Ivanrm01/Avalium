@@ -68,8 +68,9 @@ export default async function handler(req, res) {
     if (!emailValido(email)) {
       return res.status(400).json({ error: "El correo electrónico no es válido." });
     }
-    const urgente = d.urgente && URGENCIAS[d.urgente.tipo]
-      ? { tipo: d.urgente.tipo, texto: URGENCIAS[d.urgente.tipo], fecha: new Date().toISOString() }
+    const tipoUrgente = d.urgente ? String(d.urgente.tipo) : "";
+    const urgente = Object.hasOwn(URGENCIAS, tipoUrgente)
+      ? { tipo: tipoUrgente, texto: URGENCIAS[tipoUrgente], fecha: new Date().toISOString() }
       : null;
     const conTest = M.validarRespuestas(d.respuestas);
     if (!conTest && !urgente) {

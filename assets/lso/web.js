@@ -305,7 +305,12 @@
 
   /* ---------------- preguntas ---------------- */
 
+  var pintada = 0;     // cuándo se pintó la pregunta que está en pantalla
+  var espera = null;   // paso a la siguiente, mientras se ve la opción marcada
+
   function pintarPregunta() {
+    clearTimeout(espera);
+    pintada = Date.now();
     var lista = visibles();
     if (indice >= lista.length) return pintarResultado();
     var p = lista[indice];
@@ -346,7 +351,9 @@
         b.setAttribute("aria-pressed", String(b === boton));
       });
       persistir();
-      setTimeout(function () { avanzar(); }, 180);
+      // Un doble clic avanza una sola vez.
+      clearTimeout(espera);
+      espera = setTimeout(avanzar, 180);
       return;
     }
     var lista = (respuestas[p.id] || []).slice();
@@ -554,6 +561,8 @@
   /* ---------------- eventos ---------------- */
 
   raiz.addEventListener("click", function (ev) {
+    // El segundo clic de un doble clic no cuenta para la pregunta que acaba de aparecer.
+    if (ev.detail > 1 && Date.now() - pintada < 400) return;
     var opcion = ev.target.closest(".opcion");
     if (opcion) return elegir(opcion);
     var elige = ev.target.closest(".elige button");

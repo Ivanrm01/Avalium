@@ -140,12 +140,27 @@ export default async function handler(req, res) {
       const ids = (Array.isArray(d.ids) ? d.ids : [d.id]).map((x) => limpio(x, 40)).filter(Boolean).slice(0, 100);
       if (!ids.length) return res.status(400).json({ error: "No se ha indicado ningún expediente." });
       let borrados = 0;
+      const ocupados = [];
       for (const id of ids) {
-        const e = await leerExpediente(id);
-        if (!e) continue;
-        await borrarExpediente(id);
-        borrados++;
-        console.log("Expediente LSO borrado", id, "por", control.sesion.usuario);
+        try {
+          // Reservado: un guardado a medias volvería a crear lo que se acaba de borrar.
+          await reservado(id, async () => {
+            if (!(await leerExpediente(id))) return;
+            await borrarExpediente(id);
+            borrados++;
+            console.log("Expediente LSO borrado", id, "por", control.sesion.usuario);
+          });
+        } catch (e) {
+          if (!e.ocupado) throw e;
+          ocupados.push(id);
+        }
+      }
+      if (ocupados.length) {
+        return res.status(409).json({
+          error: `No se ha podido eliminar ${ocupados.join(", ")} porque se está guardando otro cambio. Inténtalo de nuevo en unos segundos.` +
+            (borrados ? ` Los demás (${borrados}) sí se han eliminado.` : ""),
+          borrados, ocupados
+        });
       }
       if (!borrados) return res.status(404).json({ error: "No se ha encontrado ningún expediente de los indicados." });
       return res.status(200).json({ ok: true, borrados });
