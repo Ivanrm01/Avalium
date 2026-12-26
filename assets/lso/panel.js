@@ -333,7 +333,7 @@
     const docsAtascados = L.filter((x) => x.fase === "documentacion" && x.docs && x.docs.ok < x.docs.total &&
       (Date.parse(S.hoy) - Date.parse(String(x.faseCambiada).slice(0, 10))) / 86400000 >= 7);
     const cuotas = L.filter((x) => x.cuotaVencida && x.fase !== "descartado");
-    const conservacion = L.filter((x) => x.conservacionVencida);
+    const conservacion = L.filter((x) => x.borradoPrevisto ? (Date.parse(x.borradoPrevisto) - Date.parse(S.hoy)) / 86400000 <= 15 : x.conservacionVencida);
     const honorarios = L.filter((x) => M.FASES_CLIENTE.includes(x.fase));
     const facturado = honorarios.reduce((s, x) => s + (x.honorarios || 0), 0);
     const cobrado = honorarios.reduce((s, x) => s + (x.cobrado || 0), 0);
@@ -384,7 +384,7 @@
             `<a href="tel:${esc(telefonoE164(x.telefono))}">${esc(x.telefono)}</a> · ${esc(nombreFase(x.fase))}${x.asignado ? " · " + esc(x.asignado) : ""}`, `<span class="tenue">${fc(x.proximoSeguimiento)}</span>`)), "No hay seguimientos programados para hoy.")}
           ${grupo("Documentación atascada", docsAtascados.map((x) => filaAt(x.id + "/documentacion", esc(x.nombre), `${x.docs.ok} de ${x.docs.total} documentos`, `<span class="tenue">desde ${fc(x.faseCambiada)}</span>`)), "Ningún expediente lleva más de una semana esperando papeles.")}
           ${grupo("Cuotas vencidas", cuotas.map((x) => filaAt(x.id + "/documentacion", esc(x.nombre), esc(x.telefono), `<span class="marca m-rojo">Impagada</span>`)), "No hay cuotas vencidas.")}
-          ${conservacion.length ? grupo("Contactos que toca borrar", conservacion.map((x) => filaAt(x.id, esc(x.nombre), "No contrató y lleva más de un año sin movimiento: la política de privacidad obliga a borrarlo", `<span class="tenue">${fc(x.ultimoMovimiento || x.actualizado)}</span>`)), "") : ""}
+          ${conservacion.length ? grupo("Conservación de datos", conservacion.map((x) => filaAt(x.id, esc(x.nombre), x.borradoPrevisto ? "No contrató y va a cumplir un año sin movimiento. Se borrará solo; si seguís en contacto, anótalo en su ficha" : "Llegó a contratar y lleva más de un año sin movimiento. No se borra solo: revisa si hay que conservarlo", x.borradoPrevisto ? `<span class="tenue">se borra el ${fc(x.borradoPrevisto)}</span>` : "")), "") : ""}
         </div>
         <div>
           <div class="caja">

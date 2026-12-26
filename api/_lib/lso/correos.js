@@ -221,7 +221,10 @@ ${filas.length ? `<table style="border-collapse:collapse;width:100%;font-size:13
   const recordatorios = d.recordatorios.length
     ? `<p style="font-size:13px;color:${GRIS};margin-top:22px">Hoy se ha recordado la documentación por correo a: ${d.recordatorios.map(esc).join(", ")}.</p>` : "";
 
-  const borrar = d.conservacion.map((x) => fila(x.id, x.nombre, "no llegó a contratar", `sin movimiento desde ${fc(x.ultimoMovimiento || x.actualizado)}`));
+  const borrar = d.conservacion.map((x) => fila(x.id, x.nombre, x.borradoPrevisto ? "no contrató: se borrará solo si no hay movimiento" : "llegó a contratar: revisar si hay que conservarlo",
+    x.borradoPrevisto ? `el ${fc(x.borradoPrevisto)}` : "más de un año sin movimiento"));
+  const borrados = (d.borrados || []).length
+    ? `<p style="font-size:13px;color:${GRIS};margin-top:22px">Borrados hoy por llevar más de un año sin movimiento: ${d.borrados.map(esc).join(", ")}.</p>` : "";
 
   const total = plazos.length + nuevos.length + seguimientos.length + docs.length + cuotas.length + borrar.length;
   const cuerpo = `
@@ -232,7 +235,8 @@ ${bloque("Contactos sin llamar", nuevos, "Todos los contactos nuevos tienen ya u
 ${bloque("Seguimientos para hoy", seguimientos, "No hay seguimientos programados para hoy.")}
 ${bloque("Documentación atascada", docs, "Ningún expediente lleva más de una semana esperando papeles.")}
 ${bloque("Cuotas vencidas", cuotas, "No hay cuotas vencidas.")}
-${borrar.length ? bloque("Contactos que toca borrar (más de un año sin movimiento)", borrar, "") : ""}
+${borrar.length ? bloque("Conservación de datos", borrar, "") : ""}
+${borrados}
 ${recordatorios}
 ${boton(PANEL, "Abrir el panel")}`;
   return {

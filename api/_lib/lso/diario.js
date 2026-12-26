@@ -5,24 +5,60 @@
  * Cron) y el botón «Resumen de hoy» del panel.
  */
 
-import { listarResumenes, leerVarios, leerExpediente } from "./almacen.js";
+import { listarResumenes, leerVarios, leerExpediente, borrarExpediente } from "./almacen.js";
 import { reservado } from "../almacen.js";
+import { anotarAcceso } from "../seguridad.js";
 import { enviarCorreo, correoConfigurado } from "./correo.js";
-import { M, hoy, despachoPorDefecto, anotar, persistir, alDia } from "./comun.js";
+import { M, hoy, despachoPorDefecto, anotar, persistir, alDia, resumir } from "./comun.js";
 import { resumenDiario, listaDocumentos } from "./correos.js";
 
 const CERRADAS = ["descartado", "exonerado"];
 const DIAS_PLAZO = 5; // días hábiles de antelación con que aparece un plazo
 const DIAS_DOCUMENTACION = 7;
 const MAX_RECORDATORIOS = 4;
+const MAX_BORRADOS = 50; // por pasada; el resto, en la siguiente
+const DIAS_AVISO_BORRADO = 15;
 
 const diasDesde = (iso, dia) => Math.floor((Date.parse(dia + "T12:00:00Z") - Date.parse(String(iso || dia).slice(0, 10) + "T12:00:00Z")) / 86400000);
 const fc = (f) => String(f || "").slice(0, 10).split("-").reverse().join("/");
 
+/** Todos los resúmenes, con lo que depende de hoy. */
+const listado = async (dia) => (await listarResumenes()).map((x) => alDia(x, dia));
+
+/**
+ * Borra los contactos que no contrataron y llevan más de un año sin movimiento, el
+ * plazo de la política de privacidad, y devuelve el listado que queda. Se hace cada
+ * mañana con el aviso diario y también al abrir el panel. No se puede deshacer: por
+ * eso se comprueba otra vez con el expediente completo, y reservado, antes de borrar.
+ */
+export async function listarYBorrarCaducados(dia = hoy()) {
+  const caduca = (x) => x.conservacionVencida && Boolean(x.borradoPrevisto);
+  const todos = await listado(dia);
+  const candidatos = todos.filter(caduca).slice(0, MAX_BORRADOS);
+  const borrados = [];
+  for (const { id } of candidatos) {
+    try {
+      await reservado(id, async () => {
+        const e = await leerExpediente(id);
+        if (!e || !caduca(alDia(resumir(e), dia))) return;
+        await borrarExpediente(id);
+        borrados.push(id);
+      });
+    } catch (e) {
+      console.error("Borrado automático pendiente de", id, e.message);
+    }
+  }
+  // Queda constancia de la referencia, sin ningún dato personal.
+  for (const id of borrados) {
+    await anotarAcceso({ headers: {} }, { motivo: `Contacto ${id} borrado: un año sin movimiento` });
+  }
+  return { todos: borrados.length ? await listado(dia) : todos, borrados };
+}
+
 export async function prepararDiario({ enviar = false, recordar = false, siempre = false } = {}) {
   const dia = hoy();
   const op = { festivosExtra: despachoPorDefecto().festivos };
-  const todos = (await listarResumenes()).map((x) => alDia(x, dia));
+  const { todos, borrados } = await listarYBorrarCaducados(dia);
   const vivos = todos.filter((x) => !CERRADAS.includes(x.fase));
 
   const plazos = [];
@@ -45,7 +81,9 @@ export async function prepararDiario({ enviar = false, recordar = false, siempre
     .filter((x) => x.dias >= DIAS_DOCUMENTACION);
 
   const cuotas = vivos.filter((x) => x.cuotaVencida);
-  const conservacion = todos.filter((x) => x.conservacionVencida);
+  // Los que se borrarán en unos días y los que llegaron a contratar, que se revisan a mano.
+  const conservacion = todos.filter((x) => x.borradoPrevisto
+    ? x.borradoPrevisto <= M.sumarDias(dia, DIAS_AVISO_BORRADO) : x.conservacionVencida);
 
   // Recordatorio al cliente de la documentación (solo si se activa LSO_RECORDATORIOS=si).
   const recordatorios = [];
@@ -74,7 +112,7 @@ export async function prepararDiario({ enviar = false, recordar = false, siempre
     }
   }
 
-  const datos = { hoy: dia, plazos, sinLlamar, seguimientos, documentacion, cuotas, conservacion, recordatorios };
+  const datos = { hoy: dia, plazos, sinLlamar, seguimientos, documentacion, cuotas, conservacion, borrados, recordatorios };
   const correo = resumenDiario(datos);
   let enviado = false;
   if (enviar && correoConfigurado() && (correo.total > 0 || siempre)) {

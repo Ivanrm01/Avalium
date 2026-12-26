@@ -18,12 +18,12 @@ import { probarAlmacen, reservado } from "./_lib/almacen.js";
 import { enviarCorreo, correoConfigurado } from "./_lib/lso/correo.js";
 import {
   M, E, limpio, fecha, anotar, conDespacho, despachoPorDefecto, equipo, tarifas, hoy, FUENTES,
-  nuevoExpediente, persistir, alDia, sanearAcreedores, sanearBienes, sanearCliente, sanearDocumentos,
+  nuevoExpediente, persistir, sanearAcreedores, sanearBienes, sanearCliente, sanearDocumentos,
   sanearJudicial, sanearPagos
 } from "./_lib/lso/comun.js";
 import { avisoAvance, listaDocumentos } from "./_lib/lso/correos.js";
 import { escritoAWord, nombreArchivo } from "./_lib/lso/word.js";
-import { prepararDiario } from "./_lib/lso/diario.js";
+import { prepararDiario, listarYBorrarCaducados } from "./_lib/lso/diario.js";
 
 const FASES = M.FASES.map((f) => f.id);
 const nombreFase = (id) => (M.FASES.find((f) => f.id === id) || {}).nombre || id;
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
 
     if (accion === "listar") {
       return res.status(200).json({
-        expedientes: (await listarResumenes()).map((x) => alDia(x)),
+        expedientes: (await listarYBorrarCaducados()).todos,
         quien,
         hoy: hoy(),
         festivos: despachoPorDefecto().festivos,

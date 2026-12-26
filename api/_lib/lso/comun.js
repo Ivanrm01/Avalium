@@ -187,6 +187,17 @@ function ultimoMovimiento(e) {
   return (h.length && h[h.length - 1].fecha) || e.creado;
 }
 
+/**
+ * ¿Hubo encargo en algún momento, aunque ahora esté descartado? Entonces rigen los
+ * plazos de los clientes y no el de un año. Ante la duda, se considera que sí.
+ */
+function llegoAContratar(e) {
+  const deCliente = M.FASES.filter((f) => M.FASES_CLIENTE.includes(f.id)).map((f) => "→ " + f.nombre);
+  return M.FASES_CLIENTE.includes(e.fase) || Boolean(e.judicial) || Object.keys(e.escritos || {}).length > 0 ||
+    ((e.honorarios && e.honorarios.pagos) || []).length > 0 ||
+    (e.historial || []).some((h) => h.tipo === "fase" && deCliente.some((t) => String(h.que).endsWith(t)));
+}
+
 export function resumir(e, ahora = new Date()) {
   const x = conDespacho(e);
   const r = e.resultado || {};
@@ -260,22 +271,30 @@ export function resumir(e, ahora = new Date()) {
     cobrado,
     proximaCuota: pagos.filter((p) => p.estado !== "pagado" && p.vence).map((p) => p.vence).sort()[0] || "",
     ultimoMovimiento: ultimoMovimiento(e),
+    contrato: llegoAContratar(e),
     alternativas: M.alternativas(e.respuestas).map((a) => a.titulo),
     tarjetas: Boolean(e.respuestas && (e.respuestas.tipos || []).includes("tarjetas"))
   };
 }
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Completa un resumen guardado con lo que depende del día de hoy. No puede
  * calcularse al guardar: una cuota vence aunque nadie toque el expediente.
  */
 export function alDia(x, dia = hoy()) {
-  const mov = String(x.ultimoMovimiento || x.actualizado || x.creado).slice(0, 10);
+  // Cuenta lo último que haya: un apunte, un guardado, o una cita o seguimiento previstos.
+  const mov = [x.ultimoMovimiento, x.actualizado, x.creado, x.cita, x.proximoSeguimiento]
+    .map((f) => String(f || "").slice(0, 10)).filter((f) => FECHA.test(f)).sort().pop();
+  const vence = mov && !M.FASES_CLIENTE.includes(x.fase) ? M.sumarDias(mov, 366) : "";
   return Object.assign({}, x, {
     cuotaVencida: Boolean(x.proximaCuota && x.proximaCuota < dia),
     // Contactos que no contrataron y llevan un año sin movimiento: la política
     // de privacidad se compromete a no conservarlos más tiempo.
-    conservacionVencida: !M.FASES_CLIENTE.includes(x.fase) && M.sumarDias(mov, 365) < dia
+    conservacionVencida: Boolean(vence) && vence <= dia,
+    // Día en que se borra solo. Quien llegó a contratar no se borra: se revisa a mano.
+    borradoPrevisto: x.contrato ? "" : vence
   });
 }
 
@@ -289,7 +308,6 @@ export async function persistir(e) {
 /* Saneado de lo que llega del panel                                   */
 /* ------------------------------------------------------------------ */
 
-const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 export const fecha = (v) => (FECHA.test(String(v || "")) ? String(v) : "");
 const fechaOpc = (v) => fecha(v) || undefined;
 const textoOpc = (v, max = 300) => limpio(v, max) || undefined;
