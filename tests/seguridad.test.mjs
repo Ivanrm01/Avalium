@@ -202,8 +202,31 @@ describe("dos pasos", () => {
     assert.equal((await accion(cookie, { accion: "2fa-quitar", usuario: "direccion" })).codigo, 400);
     assert.equal((await accion(cookie, { accion: "2fa-desactivar", pass: "clave-de-prueba", codigo: await codigoTOTP(secreto, ahora()) })).codigo, 200);
     await activar("letrada", "otra-clave");
-    assert.equal((await accion(cookie, { accion: "2fa-quitar", usuario: "letrada" })).codigo, 200);
+    assert.equal((await accion(cookie, { accion: "2fa-quitar", usuario: "letrada", pass: "clave-de-prueba" })).codigo, 200);
     assert.equal((await (await pedir({ user: "letrada", password: "otra-clave" })).json()).ok, true);
+  });
+  it("quitárselos a otra persona exige la contraseña y el código de quien lo hace", async () => {
+    await activar("letrada", "otra-clave");
+    const letradaTiene = async (cookie) => (await estado(cookie)).cuerpo.equipo.find((u) => u.usuario === "letrada").dosPasos;
+    const quitar = (cookie, d) => accion(cookie, { accion: "2fa-quitar", usuario: "letrada", ...d });
+    // Sin los dos pasos propios, la contraseña
+    const sin = await entrar();
+    for (const d of [{}, { pass: "mal" }, { pass: "otra-clave" }]) assert.equal((await quitar(sin, d)).codigo, 400);
+    // Con ellos, también el código
+    const { cookie, secreto } = await activar();
+    const codigo = await codigoTOTP(secreto, ahora());
+    assert.equal((await quitar(cookie, { pass: "clave-de-prueba" })).codigo, 400);
+    assert.equal((await quitar(cookie, { pass: "mal", codigo })).codigo, 400);
+    assert.equal(await letradaTiene(cookie), true);
+    assert.equal((await quitar(cookie, { pass: "clave-de-prueba", codigo })).codigo, 200);
+    assert.equal(await letradaTiene(cookie), false);
+  });
+  it("probar contraseñas al quitárselos a otra persona se bloquea y queda anotado", async () => {
+    const cookie = await entrar();
+    let r;
+    for (let i = 0; i < 9; i++) r = await accion(cookie, { accion: "2fa-quitar", usuario: "letrada", pass: "mal" + i });
+    assert.equal(r.codigo, 429);
+    assert.ok((await estado(cookie)).cuerpo.accesos.some((a) => a.tipo === "fallo" && /quitar los dos pasos a Letrada/.test(a.motivo)));
   });
   it("las peticiones de otras webs se rechazan", async () => {
     const cookie = await entrar();
@@ -217,7 +240,7 @@ describe("registro de accesos", () => {
     await pedir({ user: "intruso<b>", password: "secreta-escrita" }, "10.3.0.1");
     for (let i = 0; i < 12; i++) await pedir({ user: "direccion", password: "mal" }, "10.3.0.2");
     const cookie = await entrar();
-    await accion(cookie, { accion: "2fa-quitar", usuario: "letrada" });
+    await accion(cookie, { accion: "2fa-quitar", usuario: "letrada", pass: "clave-de-prueba" });
     const { accesos } = (await estado(cookie)).cuerpo;
     const cuenta = (t) => accesos.filter((a) => a.tipo === t).length;
     assert.deepEqual([cuenta("entrada"), cuenta("fallo"), cuenta("bloqueo"), cuenta("evento")], [1, 9, 1, 1]);

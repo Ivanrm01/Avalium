@@ -94,7 +94,7 @@
   if (window.self !== window.top) document.documentElement.classList.add('en-marco');
   var $ = function (id) { return document.getElementById(id); };
   var vista = $('vista');
-  var datos = null, fase = 'estado', qr = null, codigos = null;
+  var datos = null, fase = 'estado', qr = null, codigos = null, quitarA = null;
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -179,8 +179,17 @@
 
   function marca(clase, texto) { return '<span class="marca m-' + clase + '">' + texto + '</span>'; }
 
+  /** Quitar los dos pasos a otra persona: confirma quien lo hace, con sus datos. */
+  function confirmarQuitar() {
+    if (fase !== 'quitar') return '';
+    return '<p>Vas a quitar la verificación en dos pasos a <strong>' + esc(quitarA.nombre) + '</strong>. Podrá entrar solo con su contraseña hasta que la active de nuevo. Hazlo solo si ha perdido el móvil y te lo ha pedido.</p>' +
+      '<form class="fila" data-f="quitar">' + campo('pass', 'Tu contraseña', CLAVE) +
+      (datos.dosPasos.activo ? campo('codigo', 'Tu código de la app o de recuperación', 'autocomplete="one-time-code" maxlength="11" required') : '') +
+      '<button class="peligro">Quitar dos pasos</button>' + CANCELAR + '</form>' + FALLO;
+  }
+
   function equipo() {
-    return '<table><thead><tr><th>Persona</th><th>Dos pasos</th><th>Última entrada</th><th></th></tr></thead><tbody>' +
+    return confirmarQuitar() + '<table><thead><tr><th>Persona</th><th>Dos pasos</th><th>Última entrada</th><th></th></tr></thead><tbody>' +
       datos.equipo.map(function (u) {
         return '<tr><td><strong>' + esc(u.nombre) + '</strong>' + (u.yo ? ' <span class="tenue">(tú)</span>' : '') +
           (u.nombre !== u.usuario ? '<br><span class="tenue">' + esc(u.usuario) + '</span>' : '') + '</td>' +
@@ -258,8 +267,10 @@
       api({ accion: 'cerrar-todas' }).then(function () { window.top.location.href = '/admin/login?sesion=todas'; }).catch(function (e) { error(e.message); });
     },
     quitar: function (b) {
-      if (!confirm('¿Quitar la verificación en dos pasos a ' + b.dataset.n + '? Podrá entrar solo con su contraseña hasta que la active de nuevo. Hazlo solo si ha perdido el móvil y te lo ha pedido.')) return;
-      api({ accion: '2fa-quitar', usuario: b.dataset.u }).then(cargar).catch(function (e) { error(e.message); });
+      if (fase === 'codigos') return error('Guarda antes tus códigos de recuperación.');
+      error('');
+      quitarA = { usuario: b.dataset.u, nombre: b.dataset.n };
+      fase = 'quitar'; pintar();
     }
   };
   vista.addEventListener('click', function (e) {
@@ -278,6 +289,9 @@
     },
     desactivar: function () {
       return api({ accion: '2fa-desactivar', pass: $('pass').value, codigo: $('codigo').value }).then(volver);
+    },
+    quitar: function () {
+      return api({ accion: '2fa-quitar', usuario: quitarA.usuario, pass: $('pass').value, codigo: $('codigo') ? $('codigo').value : '' }).then(volver);
     }
   };
   vista.addEventListener('submit', function (e) {

@@ -441,7 +441,9 @@
       if (!ids.length) return;
       if (!confirm(`Se eliminarán definitivamente ${ids.length} expediente(s), con todos los datos de sus clientes y sus escritos:\n\n${ids.join("\n")}\n\nEsta acción no se puede deshacer. ¿Continuar?`)) return;
       this.disabled = true;
-      api({ accion: "borrar", ids }).then(() => cargarLista()).then(enrutar).catch((e) => alert(e.message));
+      // También si falla: puede que se haya eliminado una parte de los elegidos.
+      api({ accion: "borrar", ids }).catch((e) => alert(e.message)).then(() => cargarLista()).then(enrutar)
+        .catch((e) => { this.disabled = false; alert(e.message); });
     });
   }
 

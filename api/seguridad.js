@@ -5,7 +5,8 @@
  *   POST { accion: "2fa-iniciar", pass }   genera el código QR
  *   POST { accion: "2fa-confirmar", codigo }
  *   POST { accion: "2fa-desactivar", pass, codigo }
- *   POST { accion: "2fa-quitar", usuario } a otra persona que ha perdido el móvil
+ *   POST { accion: "2fa-quitar", usuario, pass, codigo }  a otra persona que ha perdido el
+ *                                          móvil; «pass» y «codigo» son los de quien lo hace
  *   POST { accion: "cerrar-todas" }        cierra mis sesiones en todos los dispositivos
  */
 
@@ -62,7 +63,7 @@ export default async function handler(req, res) {
     d = d || {};
 
     // Estas acciones comprueban una clave o un código: mismo límite que la entrada.
-    if (["2fa-iniciar", "2fa-confirmar", "2fa-desactivar"].includes(d.accion)) {
+    if (["2fa-iniciar", "2fa-confirmar", "2fa-desactivar", "2fa-quitar"].includes(d.accion)) {
       const minutos = await intentoBloqueado(req, usuario);
       if (minutos) return res.status(429).json({ error: `Demasiados intentos fallidos. Espera ${minutos} min.` });
     }
@@ -115,6 +116,16 @@ export default async function handler(req, res) {
       const otra = usuariosDelPanel().find((u) => u.usuario === d.usuario);
       if (!otra) return res.status(404).json({ error: "Cuenta no encontrada." });
       if (otra.usuario === usuario) return res.status(400).json({ error: "La tuya se desactiva con tu contraseña y un código." });
+      // Una sesión abierta y descuidada no basta: quien lo hace confirma que es él.
+      // El código, solo si tiene los dos pasos activados.
+      const { secreto } = await leerCuenta(usuario);
+      const correcto = (await iguales(String(d.pass || ""), cuenta.clave)) &&
+        (!secreto || (await verificarSegundoPaso(usuario, secreto, String(d.codigo || "").slice(0, 20))).ok);
+      if (!correcto) {
+        await anotarAcceso(req, { tipo: "fallo", motivo: `Datos incorrectos al quitar los dos pasos a ${otra.nombre}`, usuario });
+        return res.status(400).json({ error: secreto ? "Tu contraseña o tu código no son correctos." : "Tu contraseña no es correcta." });
+      }
+      await olvidarIntentos(req, usuario);
       await quitarDosPasos(otra.usuario);
       await anotarAcceso(req, { motivo: `Verificación en dos pasos quitada a ${otra.nombre}`, usuario });
       return res.status(200).json({ ok: true });

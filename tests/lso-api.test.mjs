@@ -118,6 +118,10 @@ describe("contactos de la web", () => {
     assert.equal((await enviar({ respuestas: test, email: "" })).codigo, 400);
     assert.equal((await enviar({ respuestas: test, email: "no-es-un-correo" })).codigo, 400);
     assert.equal((await enviar({ urgente: { tipo: "embargo" }, email: "" })).codigo, 400);
+    // Nombres que existen en cualquier objeto de JavaScript: no son un motivo de urgencia
+    for (const tipo of ["constructor", "toString", "__proto__", "inventado", null]) {
+      assert.equal((await enviar({ urgente: { tipo } })).codigo, 400, String(tipo));
+    }
     const robot = await enviar({ respuestas: test, empresa: "spam", telefono: "600000030" });
     assert.equal(robot.codigo, 200);
     assert.equal(correos().length, 0);

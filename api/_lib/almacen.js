@@ -218,9 +218,11 @@ export async function probarAlmacen() {
  */
 export async function contar(clave, segundos) {
   const k = "limite:" + clave;
-  // La caducidad se pone al crearlo: si fallara después, el bloqueo sería para siempre.
-  await comando(["SET", k, "0", "EX", String(segundos), "NX"]);
-  return Number(await comando(["INCR", k]));
+  const n = Number(await comando(["INCR", k]));
+  // En cada llamada, y solo si no la tiene (NX): si una vez no llega a ponerse, la
+  // pone la siguiente, y el límite nunca se queda bloqueado para siempre.
+  await comando(["EXPIRE", k, String(segundos), "NX"]);
+  return n;
 }
 
 export const olvidarContador = (clave) => comando(["DEL", "limite:" + clave]);
@@ -237,7 +239,9 @@ export async function reservado(clave, tarea) {
     if (i) await esperar(200);
     libre = (await comando(["SET", k, mia, "NX", "EX", "60"])) === "OK";
   }
-  if (!libre) throw new Error("Se está guardando otro cambio en este expediente. Inténtalo de nuevo en unos segundos.");
+  if (!libre) {
+    throw Object.assign(new Error("Se está guardando otro cambio en este expediente. Inténtalo de nuevo en unos segundos."), { ocupado: true });
+  }
   try {
     return await tarea();
   } finally {

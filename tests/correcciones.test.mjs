@@ -85,6 +85,39 @@ describe("ediciones a la vez", () => {
   });
 });
 
+describe("borrado mientras otra persona guarda", () => {
+  const crear = async (telefono) => (await p({ accion: "crear", cliente: { nombre: "Para Borrar", telefono } })).cuerpo.expediente.id;
+  it("lo borrado no vuelve a aparecer", async () => {
+    const id = await crear("600333444");
+    const real = globalThis.fetch;
+    let borrado = null;
+    // El borrado llega cuando el guardado ya ha leído el expediente y aún no lo ha escrito
+    globalThis.fetch = async (u, o) => {
+      const r = await real(u, o);
+      if (!borrado && JSON.parse(o.body).join(" ") === "GET avalium:lso:exp:" + id) {
+        borrado = p({ accion: "borrar", id });
+        await Promise.race([borrado, new Promise((ok) => setTimeout(ok, 300))]);
+      }
+      return r;
+    };
+    try {
+      assert.equal((await p({ accion: "actualizar", id, cambios: { notas: "a la vez" } })).codigo, 200);
+      assert.equal((await borrado).codigo, 200);
+    } finally { globalThis.fetch = real; }
+    assert.equal((await p({ accion: "abrir", id })).codigo, 404);
+    assert.ok(!(await p({ accion: "listar" })).cuerpo.expedientes.some((x) => x.id === id));
+  });
+  it("si uno está ocupado lo dice, y borra los demás", async () => {
+    const [a, b] = [await crear("600333555"), await crear("600333666")];
+    await directo("SET", "avalium:cerrojo:" + a, "otra persona", "EX", "60");
+    const r = await p({ accion: "borrar", ids: [a, b] });
+    assert.equal(r.codigo, 409);
+    assert.match(r.cuerpo.error, new RegExp(a));
+    assert.equal((await p({ accion: "abrir", id: a })).codigo, 200);
+    assert.equal((await p({ accion: "abrir", id: b })).codigo, 404);
+  });
+});
+
 describe("contactos duplicados o perdidos", () => {
   const envio = (telefono) => llamar(web, { nombre: "Persona", telefono, email: "x@example.com", consentimiento: true, urgente: { tipo: "embargo" } });
   const con = async (tel) => (await p({ accion: "listar" })).cuerpo.expedientes.filter((x) => x.telefono.replace(/\D/g, "").endsWith(tel)).length;

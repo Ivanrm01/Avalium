@@ -62,7 +62,7 @@ export function crearRedis() {
       return "OK";
     },
     DEL: (ks) => ks.reduce((n, k) => n + (vivo(k) && datos.delete(k) ? 1 : 0), 0),
-    EXPIRE: ([k, s]) => { const e = vivo(k); if (!e) return 0; e.caduca = ahora() + Number(s) * 1000; return 1; },
+    EXPIRE: ([k, s, op]) => { const e = vivo(k); if (!e || (String(op).toUpperCase() === "NX" && e.caduca)) return 0; e.caduca = ahora() + Number(s) * 1000; return 1; },
     TTL: ([k]) => { const e = vivo(k); if (!e) return -2; return e.caduca ? Math.ceil((e.caduca - ahora()) / 1000) : -1; },
     INCR: ([k]) => { const e = de(k, "s", () => "0"); e.valor = String(Number(e.valor) + 1); return Number(e.valor); },
     MGET: (ks) => ks.map((k) => { const e = vivo(k); return e && e.tipo === "s" ? e.valor : null; }),

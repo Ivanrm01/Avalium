@@ -14,6 +14,7 @@ const { default: contacto } = await import("../api/contact.js");
 const { default: calculadora } = await import("../api/calculadora.js");
 const { default: lso } = await import("../api/segunda-oportunidad.js");
 const { emailValido, telefonoValido } = await import("../api/_lib/mail.js");
+const { contar } = await import("../api/_lib/almacen.js");
 const { nombreParaSaludar } = await import("../api/_lib/freno.js");
 
 let n = 0;
@@ -71,6 +72,28 @@ describe("freno de los formularios", () => {
     for (let i = 0; i < 5; i++) assert.equal((await c({ email: "sinbase@example.com" }, ip)).codigo, 200);
     assert.equal((await c({}, ip)).codigo, 429);
     assert.equal(aCliente().length, 3);
+  });
+  it("un límite no se queda bloqueado para siempre si caduca mientras se cuenta", async () => {
+    const real = globalThis.fetch;
+    const caducidad = () => redis.ejecutar(["TTL", "avalium:limite:prueba"]);
+    await contar("prueba", 60);
+    let cortar = true;
+    globalThis.fetch = async (...x) => {
+      const r = await real(...x);
+      if (cortar) { cortar = false; redis.datos.delete("avalium:limite:prueba"); }
+      return r;
+    };
+    try { await contar("prueba", 60); } finally { globalThis.fetch = real; }
+    assert.equal(await contar("prueba", 60) <= 2, true);
+    assert.ok(caducidad() > 0);
+    // Uno que ya se hubiera quedado sin caducidad se arregla solo
+    redis.ejecutar(["SET", "avalium:limite:prueba", "500"]);
+    assert.equal(await contar("prueba", 60), 501);
+    assert.ok(caducidad() > 0);
+    // Y contar no alarga la espera
+    redis.envejecer("avalium:limite:prueba", 50);
+    await contar("prueba", 60);
+    assert.ok(caducidad() <= 10);
   });
   it("un envío desde otra web se rechaza", async () => {
     for (const f of [c, k, l]) assert.equal((await f({}, otraIp(), { "sec-fetch-site": "cross-site" })).codigo, 403);
