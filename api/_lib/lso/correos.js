@@ -7,6 +7,7 @@
  * Avalium.
  */
 
+import { nombreParaSaludar } from "../freno.js";
 import { M, E, SITIO, PANEL, FUENTES, despachoPorDefecto, documentosDe } from "./comun.js";
 
 export const esc = (t) => String(t == null ? "" : t)
@@ -43,7 +44,7 @@ Puedes pedirnos en cualquier momento que los borremos respondiendo a este correo
 }
 
 const saludo = (e) => {
-  const nombre = ((e.cliente && e.cliente.nombre) || "").split(/\s+/)[0];
+  const nombre = nombreParaSaludar(((e.cliente && e.cliente.nombre) || "").split(/\s+/)[0]);
   return nombre ? `Hola, ${esc(nombre)}:` : "Hola:";
 };
 

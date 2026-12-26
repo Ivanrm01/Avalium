@@ -19,8 +19,10 @@
 import {
   almacenDisponible, expedientePorTelefono, leerExpediente, soloDigitos, siguienteTurno
 } from "./_lib/lso/almacen.js";
-import { contar, reservado } from "./_lib/almacen.js";
-import { emailValido, telefonoValido, limiteSuperado, leerCuerpo } from "./_lib/mail.js";
+import { reservado } from "./_lib/almacen.js";
+import { emailValido, telefonoValido, leerCuerpo } from "./_lib/mail.js";
+import { envioAjeno, envioFrenado, puedeRecibir } from "./_lib/freno.js";
+import { ipDe } from "./_lib/sesion.js";
 import { enviarCorreo, correoConfigurado } from "./_lib/lso/correo.js";
 import { M, limpio, nuevoExpediente, origenDe, persistir, responsables, tarifas, anotar } from "./_lib/lso/comun.js";
 import { acuseCliente, avisoDespacho } from "./_lib/lso/correos.js";
@@ -40,6 +42,8 @@ export default async function handler(req, res) {
       res.setHeader("Allow", "POST");
       return res.status(405).json({ error: "Método no permitido" });
     }
+
+    if (envioAjeno(req)) return res.status(403).json({ error: "Origen no permitido." });
 
     const d = leerCuerpo(req);
 
@@ -75,16 +79,9 @@ export default async function handler(req, res) {
     const estimacion = d.calculo && typeof d.calculo === "object" ? M.estimarCancelacion(d.calculo) : null;
     const calculadora = estimacion && estimacion.total > 0 ? estimacion : null;
 
-    const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "desconocida";
-    try {
-      const demasiados = almacenDisponible()
-        ? (await contar("lso:" + ip, 3600)) > LIMITE_POR_HORA
-        : limiteSuperado(req, LIMITE_POR_HORA, 3600 * 1000);
-      if (demasiados) {
-        return res.status(429).json({ error: "Demasiados envíos desde esta conexión. Inténtalo más tarde o llámanos." });
-      }
-    } catch (e) {
-      console.error("Freno de envíos no disponible:", e.message);
+    const ip = ipDe(req);
+    if (await envioFrenado(req, "lso", LIMITE_POR_HORA, 3600)) {
+      return res.status(429).json({ error: "Demasiados envíos desde esta conexión. Inténtalo más tarde o llámanos." });
     }
 
     const cliente = {
@@ -212,8 +209,10 @@ export default async function handler(req, res) {
       }
       if (email) {
         try {
-          const acuse = acuseCliente(envio);
-          await enviarCorreo({ remitente: "Avalium", para: email, asunto: acuse.asunto, html: acuse.html });
+          if (await puedeRecibir(email)) {
+            const acuse = acuseCliente(envio);
+            await enviarCorreo({ remitente: "Avalium", para: email, asunto: acuse.asunto, html: acuse.html });
+          }
         } catch (e) {
           console.error("No se pudo enviar el acuse al cliente:", e.message);
         }

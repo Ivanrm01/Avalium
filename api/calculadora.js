@@ -4,9 +4,10 @@
 
 import Calc from '../assets/calc-garantias.js';
 import {
-  esc, campo, emailValido, telefonoValido, leerCuerpo, pareceBot, limiteSuperado,
+  esc, campo, emailValido, telefonoValido, leerCuerpo, pareceBot,
   enviar, remitente, destinoInterno, TELEFONO, TELEFONO_VISIBLE,
 } from './_lib/mail.js';
+import { envioAjeno, envioFrenado, nombreParaSaludar, puedeRecibir } from './_lib/freno.js';
 
 const fmt = (x) => Calc.fmt(x);
 const pct = (x) => Calc.pct(x);
@@ -154,9 +155,11 @@ function avisoInterno(r, datos) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
 
+  if (envioAjeno(req)) return res.status(403).json({ error: 'Origen no permitido.' });
+
   const d = leerCuerpo(req);
   if (pareceBot(d)) return res.status(200).json({ ok: true });
-  if (limiteSuperado(req, 6, 10 * 60 * 1000)) {
+  if (await envioFrenado(req, 'calculadora', 6, 600)) {
     return res.status(429).json({ error: 'Demasiadas solicitudes seguidas. Inténtalo en unos minutos.' });
   }
 
@@ -190,6 +193,12 @@ export default async function handler(req, res) {
     console.error('Aviso interno no enviado:', e.message);
   }
 
+  if (!(await puedeRecibir(email))) {
+    return res.status(429).json({ error: avisado
+      ? 'Hemos recibido tu solicitud, pero ahora no podemos enviar más informes a ese correo. Mira si ya te ha llegado uno, también en la carpeta de spam.'
+      : 'No hemos podido enviar el informe ahora mismo.' });
+  }
+
   try {
     await enviar({
       from: remitente('Avalium Consulting Group'),
@@ -198,7 +207,7 @@ export default async function handler(req, res) {
       subject: modo === 'suspension'
         ? `Tu cálculo: garantía para suspender ${fmt(r.entrada.deuda)}`
         : `Tu cálculo: garantía para aplazar ${fmt(r.entrada.deuda)}`,
-      html: informeHtml(r, nombre),
+      html: informeHtml(r, nombreParaSaludar(nombre)),
     });
     return res.status(200).json({ ok: true });
   } catch (error) {

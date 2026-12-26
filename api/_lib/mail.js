@@ -19,10 +19,12 @@ export function campo(valor, max) {
 }
 
 export function emailValido(e) {
-  return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(String(e || '').trim());
+  // Ni comas ni punto y coma: con ellos saldría a varias direcciones
+  return /^[^\s@<>"'(),:;\\[\]]+@[a-z0-9\u00a1-\uffff-]+(\.[a-z0-9\u00a1-\uffff-]+)*\.[a-z\u00a1-\uffff][a-z0-9\u00a1-\uffff-]+$/i.test(String(e || '').trim());
 }
 
 export function telefonoValido(t) {
+  if (!/^[\d\s+().\/-]*$/.test(String(t || ''))) return false; // solo el número, sin texto
   const limpio = String(t || '').replace(/[^\d+]/g, '');
   const nacional = limpio.replace(/^\+34/, '').replace(/^0034/, '');
   return /^[6789]\d{8}$/.test(nacional) || /^\+\d{8,15}$/.test(limpio);
@@ -52,18 +54,6 @@ export function pareceBot(datos) {
   const t = Number(datos.t);
   if (datos.t !== undefined && Number.isFinite(t) && t < 2500) return true;
   return false;
-}
-
-// Límite de envíos por IP (best effort: la memoria vive mientras la instancia esté caliente)
-const envios = new Map();
-export function limiteSuperado(req, maximo, ventanaMs) {
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'desconocida').split(',')[0].trim();
-  const ahora = Date.now();
-  const lista = (envios.get(ip) || []).filter((ts) => ahora - ts < ventanaMs);
-  lista.push(ahora);
-  envios.set(ip, lista);
-  if (envios.size > 5000) envios.clear();
-  return lista.length > maximo;
 }
 
 let transporter = null;

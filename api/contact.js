@@ -1,7 +1,8 @@
 import {
   esc, campo, emailValido, telefonoValido, leerCuerpo, quiereJson, pareceBot,
-  limiteSuperado, enviar, remitente, destinoInterno, paginaRespuesta, TELEFONO, TELEFONO_VISIBLE,
+  enviar, remitente, destinoInterno, paginaRespuesta, TELEFONO, TELEFONO_VISIBLE,
 } from './_lib/mail.js';
+import { envioAjeno, envioFrenado, nombreParaSaludar, puedeRecibir } from './_lib/freno.js';
 
 const IMPORTES = [
   'Menos de 50.000 €', '50.000 € - 200.000 €', '200.000 € - 500.000 €',
@@ -37,13 +38,15 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
+  if (envioAjeno(req)) return responder(403, { error: 'Origen no permitido.' }, 'No se ha podido enviar', 'Envía el formulario desde avalium.es.');
+
   const d = leerCuerpo(req);
 
   // Bots: respondemos "ok" para no darles pistas, pero no enviamos nada
   if (pareceBot(d)) {
     return responder(200, { ok: true }, 'Solicitud recibida', 'Gracias. Te contactaremos en breve.');
   }
-  if (limiteSuperado(req, 5, 10 * 60 * 1000)) {
+  if (await envioFrenado(req, 'contacto', 5, 600)) {
     return responder(429, { error: 'Demasiados envíos seguidos. Inténtalo en unos minutos o llámanos.' },
       'Demasiados envíos', `Inténtalo en unos minutos o llámanos al <a href="tel:${TELEFONO}">${TELEFONO_VISIBLE}</a>.`);
   }
@@ -114,7 +117,7 @@ export default async function handler(req, res) {
       <div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#0A1F33">
         <div style="background:#0A1F33;padding:24px 32px"><h1 style="color:#FAF6EE;font-size:20px;margin:0;font-weight:400;letter-spacing:.05em">AVALIUM</h1></div>
         <div style="padding:40px 32px;background:#FAF6EE">
-          <p style="font-size:17px;line-height:1.6;margin:0 0 20px">Hola ${esc(nombre)},</p>
+          <p style="font-size:17px;line-height:1.6;margin:0 0 20px">Hola${nombreParaSaludar(nombre) ? ' ' + esc(nombreParaSaludar(nombre)) : ''},</p>
           <p style="font-size:15px;line-height:1.7;color:#1A3247;margin:0 0 20px">Hemos recibido tu solicitud. Un profesional del equipo te llamará <strong>${cuando}</strong>${telefono ? ' al ' + esc(telefono) : ''}.</p>
           <p style="font-size:14px;line-height:1.7;color:#1A3247;margin:0 0 8px">Si no puedes esperar, llámanos:</p>
           <p style="font-size:18px;margin:0"><a href="tel:${TELEFONO}" style="color:#C75D2C;text-decoration:none">${TELEFONO_VISIBLE}</a></p>
@@ -126,7 +129,7 @@ export default async function handler(req, res) {
   try {
     await enviar(correoInterno);
     // Si falla la confirmación al cliente, la solicitud ya nos ha llegado: no devolvemos error
-    try { await enviar(correoCliente); } catch (e) { console.error('Confirmación al cliente no enviada:', e.message); }
+    try { if (await puedeRecibir(email)) await enviar(correoCliente); } catch (e) { console.error('Confirmación al cliente no enviada:', e.message); }
     return responder(200, { ok: true, urgente: !!urgente, hoy },
       'Solicitud recibida',
       `Te llamaremos ${cuando}. Si no puedes esperar, llámanos al <a href="tel:${TELEFONO}">${TELEFONO_VISIBLE}</a>.`);
